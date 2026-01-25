@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 
-const message = ref('Bienvenue sur mon premier site Vue.js !')
+const message = ref('Bienvenue sur mon premier site Vue.js ! Test')
 const counter = ref(0)
 
 function increment() {
