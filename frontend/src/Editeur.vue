@@ -8,7 +8,7 @@
         <nav class="button_run_left">
           Run
           <button @click="run">
-            <img :src="isRunning ? '../rss/pause_icone.png' : '../rss/play_icone.png'" />
+            <img :src="isRunning ? '/rss/pause_icone.png' : '/rss/play_icone.png'" />
           </button>
         </nav>
       </div>

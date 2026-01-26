@@ -2,12 +2,12 @@
     <header>
        
       <button  :style="{ visibility: showButton ? 'visible' : 'hidden' }" id="button_file" class="icone_button"  @click="actionSidebar">
-        <img src="../rss/file_icone.png"/>
+        <img src="/rss/file_icone.png"/>
       </button>
 
       <div  :style="{ visibility: showButton ? 'visible' : 'hidden' }" class="menu_wrapper">
       <button @click="menuOuvert = !menuOuvert" class="icone_button">
-        <img src="../rss/menu_icone.png"/>
+        <img src="/rss/menu_icone.png"/>
       </button>
 
       <div v-if="menuOuvert" class="menu">
