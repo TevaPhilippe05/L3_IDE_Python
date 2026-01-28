@@ -34,6 +34,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
 import * as monaco from "monaco-editor";
+//import { loadPyodide } from "pyodide";
 
 
 const editorContainer = ref(null);
@@ -45,9 +46,11 @@ let consoleEditor = null;
 
 let consoleContent = "";
 
-onMounted(() => {
+let pyodide = null; // pour éxecution
+
+onMounted(async () => {
   editor = monaco.editor.create(editorContainer.value, {
-    value: `# TP1 INFO101 
+    value: `# TP1 INFO101 ...
 # Jean-Charles Dupont
 print("Bonjour")`,
     language: "python",
@@ -79,6 +82,11 @@ print("Bonjour")`,
     scrollBeyondLastLine: false,
     padding: { top: 2, bottom: 2 }
   });
+
+
+   pyodide = await window.loadPyodide({
+    indexURL: "https://cdn.jsdelivr.net/pyodide/v0.25.1/full/"
+  });
   
 });
 
@@ -102,6 +110,7 @@ function addLog(texte) {
   });
 }
 
+// Vide la console
 const videConsole = () => {
   consoleContent = "";
   consoleEditor.setValue(consoleContent);
@@ -110,13 +119,45 @@ const videConsole = () => {
 // Pour le bouton run
 const isRunning = ref(false)
 const run = () => {
-  isRunning.value = !isRunning.value;
+  //isRunning.value = !isRunning.value;
 
-  if(isRunning.value){
-    addLog("run !\n")
-  }
-
+  //if(isRunning.value){
+    runCode();
+  //}
 }
+
+
+// Pour l'exécution
+async function runCode() {
+  try {
+    const code = editor.getValue();
+
+    const wrappedCode = `
+import sys, io, traceback
+
+_out = io.StringIO()
+_err = io.StringIO()
+
+sys.stdout = _out
+sys.stderr = _err
+
+try:
+    exec("""${code}""", globals())
+except Exception:
+    traceback.print_exc()
+
+_out.getvalue() + _err.getvalue()
+`;
+
+    const result = await pyodide.runPythonAsync(wrappedCode);
+    if (result) addLog(result);
+
+  } catch (err) {
+    addLog(err.toString() + "\n");
+  }
+}
+
+
 
 </script>
 
