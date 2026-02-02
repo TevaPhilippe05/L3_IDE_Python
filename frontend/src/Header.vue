@@ -22,7 +22,7 @@
       <nav class="nav_centre">
         <RouterLink to="/">Editeur</RouterLink>
         <RouterLink to="/documentation">Documentation</RouterLink>
-        <RouterLink to="/inscription">Inscription Groupe</RouterLink>
+        <RouterLink to="/inscription">Gérer mes groupe</RouterLink>
       </nav>
         
       <nav class="nav_droite">

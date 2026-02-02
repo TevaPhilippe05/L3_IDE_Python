@@ -7,6 +7,10 @@ button {
   cursor: pointer;
 }
 
+.button_inactive{
+    cursor: default;
+}
+
 a {
   text-decoration: none;
   color: black;

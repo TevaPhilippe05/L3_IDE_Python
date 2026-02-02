@@ -5,10 +5,13 @@
 
       <div class="editor_header">
         Zone de code
-        <nav class="button_run_left">
+        <nav class="editor_header_right">
           Run
-          <button @click="run">
-            <img :src="isRunning ? '/rss/pause_icone.png' : '/rss/play_icone.png'" />
+          <button 
+            @click="pyodideReady ? (isRunning ? stoperCode() :  run()) : null"
+            :class="!pyodideReady ? 'button_inactive' : null"
+          >
+            <img :src="pyodideReady ? (isRunning ? '/rss/pause_icone.png' : '/rss/play_icone.png') : '/rss/play_gray_icone.png'" />
           </button>
         </nav>
       </div>
@@ -21,10 +24,12 @@
       <div class="console_header">
         Console
         <button class="button_vider" @click="videConsole">Vider</button>
+        <button class="button_stop" @click="stoperCode">
+          <img :src="isRunning ? '/rss/stop_red_icone.png' : '/rss/stop_gray_icone.png'" />
+        </button>
       </div>
-      <div class="console_output">
-        <div ref="consoleContainer" class="console_container"></div>
-      </div>
+
+      <div ref="consoleContainer" class="console_container"></div>
     </div>
 
   </div>
@@ -40,18 +45,31 @@ const editorContainer = ref(null);
 let editor = null;
 
 const consoleContainer = ref(null);
-let consoleEditor = null;
-
 
 let consoleContent = "";
 
-let pyodide = null; // pour éxecution
+let worker = null;
+const pyodideReady = ref(false);
+
+const isRunning = ref(false)
 
 onMounted(async () => {
   editor = monaco.editor.create(editorContainer.value, {
     value: `# TP1 INFO101 ...
 # Jean-Charles Dupont
-print("Bonjour")`,
+print("Bonjour")
+
+def incremente(x):
+    for i in range(0,6):
+        x += 1
+    return x
+
+var = 0
+print(var)
+for i in range(0,4):
+    var = incremente(var)
+    print(var)
+`,
     language: "python",
     theme: "vs-light",
     minimap: { enabled: false },
@@ -64,98 +82,124 @@ print("Bonjour")`,
     scrollBeyondLastLine: false
   });
 
-  consoleEditor = monaco.editor.create(consoleContainer.value, {
-    value: consoleContent,
-    language: "plaintext",     // pas de coloration
-    theme: "vs-light",
-    readOnly: true,            // empêche l'utilisateur de modifier le contenu de la console
-    minimap: { enabled: false },
-    automaticLayout: true,
-    lineNumbers: "off",
-    lineDecorationsWidth: 0,
-    wordWrap: "on",
-    scrollbar: {
-      vertical: "auto",
-      horizontal: "auto"
-    },
-    scrollBeyondLastLine: false,
-    padding: { top: 2, bottom: 2 }
-  });
-
-
-   pyodide = await window.loadPyodide({
-    indexURL: "https://cdn.jsdelivr.net/pyodide/v0.25.1/full/"
-  });
+  executeWorker();
   
 });
-
-// Pour changer le thème
-//monaco.editor.setTheme("vs-dark");
 
 // Vide la console et la zone de code
 onBeforeUnmount(() => {
   if (editor) editor.dispose();
-  if (consoleEditor) consoleEditor.dispose();
 });
 
+function executeWorker(){
+  // Créer le worker
+  worker = new Worker("./worker.js");
 
-function addLog(texte) {
-  consoleContent += texte;
-  consoleEditor.setValue(consoleContent);
+  // Affichage du worker
+   worker.onmessage = (e) => {
+    if (e.data.type === "ready") { // Pyodide est prêt à être exécuté
+      pyodideReady.value = true;
+      //console.log("Pyodide prêt\n");
+    } else if (e.data.type === "result") { // Le programme est terminé d'être exécuté, on affiche le resultat dans la console
+      addLog(e.data.result, "output");
+      isRunning.value = false;
+    } else if (e.data.type === "error") { // Erreur dans le programme python, on affiche l'erreur dans la console
+      let resultatErreur = filtrerErreur(e.data.error)
+      resultatErreur = ajusterLignesErreur(resultatErreur,10)
+        addLog("\n[ERREUR]\n","error_titre");
+      addLog(resultatErreur + "\n","error");
+      isRunning.value = false;
+    }
+  }
+}
 
-  // pour scroller automatique vers la dernière ligne
-  nextTick(() => {
-    consoleEditor.revealLine(consoleEditor.getModel().getLineCount());
+function filtrerErreur(texteErreur) {
+  // récupère chaque ligne dans un tableau
+  const lignes = texteErreur.split("\n");
+
+  // Cherche la ligne contenant File "<exec>"
+  const resultat = [];
+  let capture = false;
+
+  for (let ligne of lignes) {
+    if (ligne.includes('File "<exec>"')) capture = true;
+    if (capture) resultat.push(ligne);
+  }
+
+  // si aucune ligne n'a été capturée, on renvoie tout 
+  return resultat.length > 0 ? resultat.join("\n") : texteErreur;
+}
+
+function ajusterLignesErreur(texteErreur, offset = 10) {
+  // modifie le numéro de ligne de l'erruer (enlève 10 pour correspondre au code de l'utilisateur et non à celui qui s'exécute réellement)
+  return texteErreur.replace(/(line )(\d+)/g, (_, mot, num) => {
+    const nouveauNum = parseInt(num) - offset;
+    return `${mot}${nouveauNum}`;
   });
 }
+
+
+function addLog(texte, type = "output") {
+  // Ajoute un message dans la console
+  // type = output / error / running etc. Il servira de className pour la colorisation
+  
+  consoleContent += `<span class="${type}">${convertiEnHtml(texte)}</span><br>`;
+  consoleContainer.value.innerHTML = consoleContent;
+
+  // scroll automatique
+  nextTick(() => {
+    consoleContainer.value.scrollTop = consoleContainer.value.scrollHeight;
+  });
+}
+
+function convertiEnHtml(text) {
+  return text
+    .replace(/[&<>"']/g, (m) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[m]))
+    .replace(/\n/g, "<br>");  // transforme les sauts de ligne en <br>
+}
+
 
 // Vide la console
 const videConsole = () => {
   consoleContent = "";
-  consoleEditor.setValue(consoleContent);
+  consoleContainer.value.innerHTML = "";
+
 }
 
 // Pour le bouton run
-const isRunning = ref(false)
 const run = () => {
-  //isRunning.value = !isRunning.value;
 
-  //if(isRunning.value){
-    runCode();
-  //}
+  if (!pyodideReady.value) {
+    console.log("Pyodide pas encore prêt pour exécuter le code\n");
+    return;
+  }
+
+  addLog("\n[RUNNING]\n", "running");
+
+  isRunning.value = true;
+  const code = editor.getValue();
+  worker.postMessage({ code });
 }
 
-
-// Pour l'exécution
-async function runCode() {
-  try {
-    const code = editor.getValue();
-
-    const wrappedCode = `
-import sys, io, traceback
-
-_out = io.StringIO()
-_err = io.StringIO()
-
-sys.stdout = _out
-sys.stderr = _err
-
-try:
-    code = ${JSON.stringify(code)}
-    exec(code, globals()) 
-except Exception:
-    traceback.print_exc()
-
-_out.getvalue() + _err.getvalue()
-`;
-    const result = await pyodide.runPythonAsync(wrappedCode);
-    if (result) addLog(result);
-
-  } catch (err) {
-    addLog(err.toString() + "\n");
+// Pour stopper le code
+const stoperCode = () => {
+  if(isRunning.value){
+    if (worker) {
+      worker.terminate();
+      addLog("\nExécution interrompue\n");
+      worker = null;
+      isRunning.value = false;
+      // recrée le worker pour la prochaine exécution
+      executeWorker();
+    }
   }
 }
-
 
 
 </script>
@@ -165,6 +209,8 @@ _out.getvalue() + _err.getvalue()
   display: flex;
   gap: 20px;
   margin-left : 10px;
+  top : 45px;
+  height: calc(100vh - 50px);
 }
 
 /* --------------- EDITEUR ----------- */
@@ -183,14 +229,14 @@ _out.getvalue() + _err.getvalue()
   gap: 10px;
 }
 
-.button_run_left {
+.editor_header_right {
   display: flex;
   align-items: center;
   gap: 5px;
   margin-left: auto;
 }
 
-.button_run_left button {
+.editor_header_right button {
   background: none ;
   border: none;
   display: flex;
@@ -207,24 +253,54 @@ _out.getvalue() + _err.getvalue()
 /* --------------- CONSOLE ----------- */
 
 .console {
-  padding: 8px;
   flex: 30;
+  flex-direction: column;
+  display: flex;
 }
 
 .console_header {
   font-weight: bold;
-  margin-bottom: 4px;
-  margin-top: -5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .console_container {
   border: 1px solid black;
   height: 83vh;
+  padding: 5px;
+  
+  overflow-y: auto;       /* ajoute la scrollbar verticale */
+  overflow-x: hidden;     /* pas de scroll horizontal */
+  box-sizing: border-box; /* inclut padding dans la taille */
+  white-space: pre-wrap;  /* respecte les espaces et retours à la ligne */
+  word-wrap: break-word;  /* casse les mots trop longs */
 }
 
 .monaco-alert {
   display: none;
 }
+
+.button_stop {
+  background: none ;
+  border: none; 
+}
+
+/* Affichage dans la console */
+
+.console_container .running {
+  color: blue;
+  font-weight: bold;
+}
+
+.console_container .error {
+  color: red;
+}
+
+.console_container .error_titre {
+  color: rgb(161, 15, 69);
+}
+
 
 </style>
 

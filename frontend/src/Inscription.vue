@@ -1,3 +1,3 @@
 <template>
-    <h1>Inscription groupe</h1>
+    <h1>Gérer mes groupes</h1>
 </template>
