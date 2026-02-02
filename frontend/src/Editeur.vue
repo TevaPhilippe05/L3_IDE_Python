@@ -34,7 +34,6 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
 import * as monaco from "monaco-editor";
-//import { loadPyodide } from "pyodide";
 
 
 const editorContainer = ref(null);
@@ -54,7 +53,7 @@ onMounted(async () => {
 # Jean-Charles Dupont
 print("Bonjour")`,
     language: "python",
-    theme: "vs",
+    theme: "vs-light",
     minimap: { enabled: false },
     quickSuggestions: false,
     suggestOnTriggerCharacters: false,
@@ -68,7 +67,7 @@ print("Bonjour")`,
   consoleEditor = monaco.editor.create(consoleContainer.value, {
     value: consoleContent,
     language: "plaintext",     // pas de coloration
-    theme: "vs",
+    theme: "vs-light",
     readOnly: true,            // empêche l'utilisateur de modifier le contenu de la console
     minimap: { enabled: false },
     automaticLayout: true,
@@ -142,13 +141,13 @@ sys.stdout = _out
 sys.stderr = _err
 
 try:
-    exec("""${code}""", globals())
+    code = ${JSON.stringify(code)}
+    exec(code, globals()) 
 except Exception:
     traceback.print_exc()
 
 _out.getvalue() + _err.getvalue()
 `;
-
     const result = await pyodide.runPythonAsync(wrappedCode);
     if (result) addLog(result);
 
@@ -202,7 +201,7 @@ _out.getvalue() + _err.getvalue()
 
 .editor {
   height: 83vh;
-  border: 1px solid #333;
+  border: 1px solid black;
 }
 
 /* --------------- CONSOLE ----------- */
@@ -219,7 +218,7 @@ _out.getvalue() + _err.getvalue()
 }
 
 .console_container {
-  border: 1px solid #444;
+  border: 1px solid black;
   height: 83vh;
 }
 
