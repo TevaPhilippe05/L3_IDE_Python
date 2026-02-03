@@ -39,6 +39,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
 import * as monaco from "monaco-editor";
+import { setupTheme  } from './theme.js';
 
 
 const editorContainer = ref(null);
@@ -54,8 +55,11 @@ const pyodideReady = ref(false);
 const isRunning = ref(false)
 
 onMounted(async () => {
+
+  setupTheme();
+
   editor = monaco.editor.create(editorContainer.value, {
-    value: `# TP1 INFO101 ...
+    value: `# TP1 INFO101 
 # Jean-Charles Dupont
 print("Bonjour")
 
@@ -71,7 +75,7 @@ for i in range(0,4):
     print(var)
 `,
     language: "python",
-    theme: "vs-light",
+    theme: "default",
     minimap: { enabled: false },
     quickSuggestions: false,
     suggestOnTriggerCharacters: false,
@@ -86,7 +90,7 @@ for i in range(0,4):
   
 });
 
-// Vide la console et la zone de code
+// Vide la zone de code
 onBeforeUnmount(() => {
   if (editor) editor.dispose();
 });
@@ -97,16 +101,25 @@ function executeWorker(){
 
   // Affichage du worker
    worker.onmessage = (e) => {
-    if (e.data.type === "ready") { // Pyodide est prêt à être exécuté
+
+    const type = e.data.type;
+    const result = e.data.result;
+
+    if (type === "ready") { // Pyodide est prêt à être exécuté
       pyodideReady.value = true;
-      //console.log("Pyodide prêt\n");
-    } else if (e.data.type === "result") { // Le programme est terminé d'être exécuté, on affiche le resultat dans la console
-      addLog(e.data.result, "output");
+    } else  if(type === "result" &&  typeof result === "string" &&  result.includes("Error") && result.includes("Traceback")){ // Pour détecter les erreurs du type NameError
+      let resultatErreur = filtrerErreur(result)
+      resultatErreur = ajusterLignesErreur(resultatErreur,10)
+      addLog("\n[ERREUR]\n","error_titre");
+      addLog(resultatErreur + "\n","error");
       isRunning.value = false;
-    } else if (e.data.type === "error") { // Erreur dans le programme python, on affiche l'erreur dans la console
+    }else if (type === "result") { // Le programme est terminé d'être exécuté, on affiche le resultat dans la console
+      addLog(result, "output");
+      isRunning.value = false;
+    } else if (type === "error") { // Erreur dans le programme python, on affiche l'erreur dans la console
       let resultatErreur = filtrerErreur(e.data.error)
       resultatErreur = ajusterLignesErreur(resultatErreur,10)
-        addLog("\n[ERREUR]\n","error_titre");
+      addLog("\n[ERREUR]\n","error_titre");
       addLog(resultatErreur + "\n","error");
       isRunning.value = false;
     }
