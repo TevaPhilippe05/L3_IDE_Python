@@ -24,7 +24,7 @@
       <div class="console_header">
         Console
         <button class="button_vider" @click="videConsole">Vider</button>
-        <button class="button_stop" @click="stoperCode">
+        <button class="button_stop" @click="stoperCode" :class="!isRunning ? 'button_inactive' : null">
           <img :src="isRunning ? '/rss/stop_red_icone.png' : '/rss/stop_gray_icone.png'" />
         </button>
       </div>
@@ -107,10 +107,10 @@ function executeWorker(){
 
     if (type === "ready") { // Pyodide est prêt à être exécuté
       pyodideReady.value = true;
-    } else  if(type === "result" &&  typeof result === "string" &&  result.includes("Error") && result.includes("Traceback")){ // Pour détecter les erreurs du type NameError
+    } else  if(type === "result" &&  typeof result === "string" &&  result.includes("Traceback (most recent call last):")){ // Pour détecter les erreurs du type NameError
       let resultatErreur = filtrerErreur(result)
       resultatErreur = ajusterLignesErreur(resultatErreur,10)
-      addLog("\n[ERREUR]\n","error_titre");
+      addLog("[ERROR]\n","error_titre");
       addLog(resultatErreur + "\n","error");
       isRunning.value = false;
     }else if (type === "result") { // Le programme est terminé d'être exécuté, on affiche le resultat dans la console
@@ -119,7 +119,7 @@ function executeWorker(){
     } else if (type === "error") { // Erreur dans le programme python, on affiche l'erreur dans la console
       let resultatErreur = filtrerErreur(e.data.error)
       resultatErreur = ajusterLignesErreur(resultatErreur,10)
-      addLog("\n[ERREUR]\n","error_titre");
+      addLog("[ERROR]\n","error_titre");
       addLog(resultatErreur + "\n","error");
       isRunning.value = false;
     }
@@ -135,8 +135,14 @@ function filtrerErreur(texteErreur) {
   let capture = false;
 
   for (let ligne of lignes) {
-    if (ligne.includes('File "<exec>"')) capture = true;
-    if (capture) resultat.push(ligne);
+    if (capture) {
+      resultat.push(ligne);
+    }
+    if (ligne.includes('File "<exec>"')){
+      capture = true
+      let new_ligne = ligne.replace("<module>", "main code");
+      resultat.push(new_ligne)
+    }
   }
 
   // si aucune ligne n'a été capturée, on renvoie tout 
@@ -156,8 +162,13 @@ function addLog(texte, type = "output") {
   // Ajoute un message dans la console
   // type = output / error / running etc. Il servira de className pour la colorisation
   
-  consoleContent += `<span class="${type}">${convertiEnHtml(texte)}</span><br>`;
-  consoleContainer.value.innerHTML = consoleContent;
+  if(type==="info"){
+    consoleContent += `<span class="${type}">[Info] </span>${convertiEnHtml(texte)}<br>`;
+    consoleContainer.value.innerHTML = consoleContent;
+  }else{
+    consoleContent += `<span class="${type}">${convertiEnHtml(texte)}</span><br>`;
+    consoleContainer.value.innerHTML = consoleContent;
+  }
 
   // scroll automatique
   nextTick(() => {
@@ -193,7 +204,7 @@ const run = () => {
     return;
   }
 
-  addLog("\n[RUNNING]\n", "running");
+  addLog("[Running]\n", "running");
 
   isRunning.value = true;
   const code = editor.getValue();
@@ -205,7 +216,7 @@ const stoperCode = () => {
   if(isRunning.value){
     if (worker) {
       worker.terminate();
-      addLog("\nExécution interrompue\n");
+      addLog("Execution interrupted\n","info");
       worker = null;
       isRunning.value = false;
       // recrée le worker pour la prochaine exécution
@@ -269,6 +280,7 @@ const stoperCode = () => {
   flex: 30;
   flex-direction: column;
   display: flex;
+  margin-right: 10px ;
 }
 
 .console_header {
@@ -283,11 +295,11 @@ const stoperCode = () => {
   height: 83vh;
   padding: 5px;
   
-  overflow-y: auto;       /* ajoute la scrollbar verticale */
-  overflow-x: hidden;     /* pas de scroll horizontal */
-  box-sizing: border-box; /* inclut padding dans la taille */
-  white-space: pre-wrap;  /* respecte les espaces et retours à la ligne */
-  word-wrap: break-word;  /* casse les mots trop longs */
+  overflow-y: auto;      
+  overflow-x: hidden;   
+  box-sizing: border-box; 
+  white-space: pre-wrap;  
+  word-wrap: break-word; 
 }
 
 .monaco-alert {
@@ -302,7 +314,12 @@ const stoperCode = () => {
 /* Affichage dans la console */
 
 .console_container .running {
-  color: blue;
+  color: #360dd7;
+  font-weight: bold;
+}
+
+.console_container .info {
+  color: #871e80;
   font-weight: bold;
 }
 

@@ -75,7 +75,7 @@ header {
   padding: 10px 20px;
   gap: 20px;
   background-color: rgb(227, 226, 226);  
-  height: 32px;
+  height: 30px;
 }
 
 .icone_button {
@@ -132,7 +132,6 @@ li {
 
 .sidebar {
   position: fixed;
-  top: 45px;
   left: 0;
   height: 100vh;
   display: flex;
@@ -142,7 +141,7 @@ li {
 
 .sidebar_content {
   position: fixed;
-  top: 52px;
+  top: 50px;
   left: -150px;
   width: 100px;
   height: 100vh;
