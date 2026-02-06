@@ -41,6 +41,8 @@ import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
 import * as monaco from "monaco-editor";
 import { setupTheme  } from './theme.js';
 
+const decalageLigne = 24;
+let errorComposeActive = false;
 
 const editorContainer = ref(null);
 let editor = null;
@@ -55,6 +57,8 @@ const pyodideReady = ref(false);
 const isRunning = ref(false)
 
 onMounted(async () => {
+
+  executeWorker();
 
   setupTheme();
 
@@ -86,7 +90,6 @@ for i in range(0,4):
     scrollBeyondLastLine: false
   });
 
-  executeWorker();
   
 });
 
@@ -95,36 +98,70 @@ onBeforeUnmount(() => {
   if (editor) editor.dispose();
 });
 
+
+
 function executeWorker(){
-  // Créer le worker
-  worker = new Worker("./worker.js");
 
-  // Affichage du worker
-   worker.onmessage = (e) => {
+  worker = new Worker("/worker.js");
 
-    const type = e.data.type;
-    const result = e.data.result;
+  worker.onmessage = (e) => {
 
-    if (type === "ready") { // Pyodide est prêt à être exécuté
-      pyodideReady.value = true;
-    } else  if(type === "result" &&  typeof result === "string" &&  result.includes("Traceback (most recent call last):")){ // Pour détecter les erreurs du type NameError
-      let resultatErreur = filtrerErreur(result)
-      resultatErreur = ajusterLignesErreur(resultatErreur,10)
-      addLog("[ERROR]\n","error_titre");
-      addLog(resultatErreur + "\n","error");
-      isRunning.value = false;
-    }else if (type === "result") { // Le programme est terminé d'être exécuté, on affiche le resultat dans la console
-      addLog(result, "output");
-      isRunning.value = false;
-    } else if (type === "error") { // Erreur dans le programme python, on affiche l'erreur dans la console
-      let resultatErreur = filtrerErreur(e.data.error)
-      resultatErreur = ajusterLignesErreur(resultatErreur,10)
-      addLog("[ERROR]\n","error_titre");
-      addLog(resultatErreur + "\n","error");
-      isRunning.value = false;
+    switch (e.data.type) {
+      case "ready": // Signale quand l'ide est prêt à exécuter un code
+        pyodideReady.value = true;
+        break;
+
+      case "stdout":
+        let result = e.data.data
+        if(errorComposeActive){ // Si une erreur du tyoe NameError a été détecté au stdout précédent, on l'affiche maintenant
+          afficheErreurCompose(result)
+        } else if(typeof result === "string" &&  result.includes("Traceback (most recent call last):")){ // Détecte les erreurs du type NameError
+          addLog("[ERROR]\n\n","error_titre");
+          errorComposeActive = true;
+        }else{ // Affiche en console les sorties basiques (print)
+          addLog(result)
+        }
+        break;
+
+      case "done": // Exécution terminée
+        addLog("\n[Done]\n\n","done_titre");
+        errorComposeActive = false;
+        isRunning.value = false;
+        break;
+
+      case "error": // Erreur avant le lancement de l'exécution
+        afficheErreurBasique(e.data.error)
+        
+        addLog("\n[Done]\n\n","done_titre"); // Affichage exécution terminée
+        isRunning.value = false;
+        break;
     }
-  }
+  };
+
+  worker.postMessage({
+    code: `
+  import time
+
+  for i in range(5):
+      print("tick", i)
+      time.sleep(1)
+  `
+  });
 }
+
+function afficheErreurBasique(errorData){
+  let resultatErreur = filtrerErreur(errorData)
+  resultatErreur = ajusterLignesErreur(resultatErreur,decalageLigne)
+  addLog("[ERROR]\n\n","error_titre");
+  addLog(resultatErreur,"error")
+}
+
+function afficheErreurCompose(errorData){
+  let resultatErreur = filtrerErreur(errorData)
+  resultatErreur = ajusterLignesErreur(resultatErreur,decalageLigne)
+  addLog(resultatErreur,"error");
+}
+
 
 function filtrerErreur(texteErreur) {
   // récupère chaque ligne dans un tableau
@@ -163,10 +200,10 @@ function addLog(texte, type = "output") {
   // type = output / error / running etc. Il servira de className pour la colorisation
   
   if(type==="info"){
-    consoleContent += `<span class="${type}">[Info] </span>${convertiEnHtml(texte)}<br>`;
+    consoleContent += `<br><span class="${type}">[Info] ${convertiEnHtml(texte)}</span><br>`;
     consoleContainer.value.innerHTML = consoleContent;
   }else{
-    consoleContent += `<span class="${type}">${convertiEnHtml(texte)}</span><br>`;
+    consoleContent += `<span class="${type}">${convertiEnHtml(texte)}</span>`;
     consoleContainer.value.innerHTML = consoleContent;
   }
 
@@ -200,11 +237,10 @@ const videConsole = () => {
 const run = () => {
 
   if (!pyodideReady.value) {
-    console.log("Pyodide pas encore prêt pour exécuter le code\n");
     return;
   }
 
-  addLog("[Running]\n", "running");
+  addLog("[Running]\n\n", "running");
 
   isRunning.value = true;
   const code = editor.getValue();
@@ -329,8 +365,13 @@ const stoperCode = () => {
 
 .console_container .error_titre {
   color: rgb(161, 15, 69);
+  font-weight: bold;
 }
 
+.console_container .done_titre {
+  color: rgb(48, 163, 161);
+  font-weight: bold;
+}
 
 </style>
 

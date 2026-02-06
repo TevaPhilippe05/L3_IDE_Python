@@ -1,39 +1,66 @@
 importScripts("https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js");
 
-let pyodideReady = false;
 let pyodide;
+let ready = false;
 
 async function init() {
   pyodide = await loadPyodide();
-  pyodideReady = true;
+
+  // Fonction JS appelée depuis Python pour stdout/stderr
+  pyodide.globals.set("js_print", (text) => {
+    postMessage({
+      type: "stdout",
+      data: text
+    });
+  });
+
+  ready = true;
   postMessage({ type: "ready" });
 }
 
 init();
 
 onmessage = async (e) => {
-  if (!pyodideReady) return;
-  const code = e.data.code;
-  try {
-    const codeExecution = `
-import sys, io, traceback
+  if (!ready) return;
 
-_out = io.StringIO()
-_err = io.StringIO()
+  const userCode = e.data.code;
 
-sys.stdout = _out
-sys.stderr = _err
+  const wrappedCode = `
+import sys, traceback
+
+class JSStdout:
+    def __init__(self):
+        self._buffer = ""
+
+    def write(self, text):
+        self._buffer += text
+
+        while '\\n' in self._buffer:
+            line, self._buffer = self._buffer.split('\\n', 1)
+            js_print(line + '\\n')
+
+    def flush(self):
+        if self._buffer:
+            js_print(self._buffer)
+            self._buffer = ""
+
+
+sys.stdout = JSStdout()
+sys.stderr = JSStdout()
 
 try:
-${code.split("\n").map(line => "    " + line).join("\n")}
+${userCode.split("\n").map(l => "    " + l).join("\n")}
 except Exception:
     traceback.print_exc()
-
-_out.getvalue() + _err.getvalue()
 `;
-    const result = await pyodide.runPythonAsync(codeExecution);
-    postMessage({ type: "result", result });
+
+  try {
+    await pyodide.runPythonAsync(wrappedCode);
+    postMessage({ type: "done" });
   } catch (err) {
-    postMessage({ type: "error", error: err.toString() });
+    postMessage({
+      type: "error",
+      error: err.toString()
+    });
   }
 };
