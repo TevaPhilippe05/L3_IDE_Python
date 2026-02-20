@@ -10,7 +10,8 @@ $input = json_decode(file_get_contents("php://input"), true);
 if (!$input) $input = $_POST;
 
 // Fonction pour supprimer un dossier et tout ce qu'il contient
-function deleteFolderCascade($pdo, $folderId) {
+function deleteFolderCascade($pdo, $folderId)
+{
     // Supprimer tous les fichiers du dossier
     $stmt = $pdo->prepare("DELETE FROM files WHERE parent=?");
     $stmt->execute([$folderId]);
@@ -42,17 +43,20 @@ switch ($method) {
     case 'POST':
         $nom = $input['nom'] ?? 'NouveauDossier';
         $parent = $input['parent'] ?? null;
+        $ouvert = $input['ouvert'] ?? 0;
 
         try {
-            $stmt = $pdo->prepare("INSERT INTO folders (nom, parent) VALUES (?, ?)");
-            $stmt->execute([$nom, $parent]);
+
+
+            $stmt = $pdo->prepare("INSERT INTO folders (nom, parent, ouvert) VALUES (?, ?, ?)");
+            $stmt->execute([$nom, $parent, $ouvert]);
             echo json_encode([
                 "success" => true,
                 "id" => $pdo->lastInsertId(),
                 "message" => "Dossier créé avec succès"
             ]);
         } catch (PDOException $e) {
-            echo json_encode(["success"=>false, "error"=>$e->getMessage()]);
+            echo json_encode(["success" => false, "error" => $e->getMessage()]);
         }
         break;
 
@@ -61,13 +65,18 @@ switch ($method) {
         $id = $input['id'] ?? 0;
         $nom = $input['nom'] ?? '';
         $parent = $input['parent'] ?? null;
+        $ouvert = $input['ouvert'] ?? 0;
 
         try {
-            $stmt = $pdo->prepare("UPDATE folders SET nom=?, parent=? WHERE id=?");
-            $stmt->execute([$nom, $parent, $id]);
+            $stmt = $pdo->prepare("UPDATE folders SET nom = ?, parent = ?, ouvert = ? WHERE id = ?");
+            $stmt->execute([$nom, $parent, $ouvert, $id]);
+
             echo json_encode(["success" => true]);
         } catch (PDOException $e) {
-            echo json_encode(["success"=>false, "error"=>$e->getMessage()]);
+            echo json_encode([
+                "success" => false,
+                "error" => $e->getMessage()
+            ]);
         }
         break;
 
@@ -79,7 +88,7 @@ switch ($method) {
             deleteFolderCascade($pdo, $id);
             echo json_encode(["success" => true, "message" => "Dossier et son contenu supprimés"]);
         } catch (PDOException $e) {
-            echo json_encode(["success"=>false, "error"=>$e->getMessage()]);
+            echo json_encode(["success" => false, "error" => $e->getMessage()]);
         }
         break;
 
