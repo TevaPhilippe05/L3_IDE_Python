@@ -13,9 +13,13 @@ function buildTree($folderId, $pdo) {
     if (!$folder) return null;
 
     // Fichiers du dossier
-    $stmt = $pdo->prepare("SELECT id, nom, contenu FROM files WHERE parent=?");
+    $stmt = $pdo->prepare("SELECT id, nom FROM files WHERE parent=?");
     $stmt->execute([$folderId]);
     $files = $stmt->fetchAll();
+
+    foreach ($files as &$file) {
+        $file['id'] = (int)$file['id'];
+    }
 
     // Sous-dossiers
     $stmt = $pdo->prepare("SELECT id FROM folders WHERE parent=?");
