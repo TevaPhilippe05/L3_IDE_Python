@@ -1,0 +1,341 @@
+<template>
+
+<div class="sidebar">
+  <div 
+    :class="['sidebar_content', { open: menuFileOpen }]"
+    :style="sidebarStyle"
+    @dragover.prevent
+    @drop="onDropRoot"
+  >
+
+    <div class="create_file_folder">
+      <Tooltip
+        :srcImg="'/rss/new_file_icone.png'"
+        :message="'Créer un fichier'"
+        ref="buttonNewFileRef"
+        @click="createNewFile"
+      />
+      <Tooltip
+        :srcImg="'/rss/new_folder_icone.png'"
+        :message="'Créer un dossier'"
+        ref ="buttonNewFolderRef"
+        @click="createNewFolder"
+      />
+    </div>
+
+    <ul>
+      <!-- Affichage des sous répertoires de la racine-->
+      <Repertoire
+        v-if="racine.id" 
+        :key="'folder-'+racine.id" 
+        :repertoire="racine"
+        :repertoireParent=null
+        :isRacine="true"
+        :idParent="null"
+        />
+    </ul>
+
+    <!-- Champ pour entrer le nom du nouveau fichier-->
+    <input
+      v-if="inputNewFileVisible"
+      ref="inputNewFile"
+      type="text"
+      name="newFileRacine"
+      class="inputNewFile"
+      required
+      minlength="1"/>
+
+    <!-- Champ pour entrer le nom du nouveau dossier-->
+    <div
+      v-if="inputNewFolderVisible"
+      class="div_newFolder"
+      ref="divNewFolder"
+    >
+      <img :src="'/rss/chevron_droite.png'" />
+      <input
+        ref="inputNewFolder"
+        type="text"
+        name="newFolderRacine"
+        required
+        minlength="1" />
+    </div>
+
+    <div
+      v-if="menuFileOpen"
+      class="resizer"
+      @mousedown="startResize"
+    >
+    </div>
+
+  </div>
+</div>
+
+<PopupDelete/>
+
+</template>
+
+<script setup>
+import { ref, onMounted, onBeforeUnmount, computed } from "vue";
+import Repertoire from './Repertoire.vue';
+import Tooltip from "./Tooltip.vue";
+import { racine, refreshRacine } from "../utils/editorUtils";
+import { typeFile, typeFolder, isResizing, sidebarWidth, createNewElementRacine, createElement } from "../utils/folderUtils";
+import { modifyFile, modifyFolder } from "../utils/getData";
+import PopupDelete from "./DeletePopUp.vue"
+
+const props = defineProps({
+  menuFileOpen: Boolean
+});
+
+// Pour la création de fichiers
+const inputNewFileVisible = ref(false);
+const inputNewFile = ref(null);
+const buttonNewFileRef = ref(null);
+
+// Pour la création de répertoires
+const inputNewFolder = ref(null);
+const buttonNewFolderRef = ref(null);
+const inputNewFolderVisible = ref(false);
+
+
+
+// Crée l'input pour saisir le nom du fichier à créer
+const createNewFile = () => {
+  createNewElementRacine(inputNewFile,inputNewFileVisible)
+}
+
+// Crée l'input pour saisir le nom du dossier à créer
+const createNewFolder = () => {
+  createNewElementRacine(inputNewFolder,inputNewFolderVisible)
+}
+
+// Pour créer un fichier
+const createFile = () => {
+  createElement(typeFile,inputNewFile,inputNewFileVisible,racine.id)
+}
+
+// Pour créer un dossier
+const createFolder = () => {
+  createElement(typeFolder,inputNewFolder,inputNewFolderVisible,racine.id)
+}
+
+
+// Pour le déplacement des fichiers/répertoires à la racine
+const onDropRoot = async (event)  => {
+    if (!event.target.classList.contains("sidebar_content")) { // on vérifie que déplace le fichier/répertoire dans un espace vide de la sidebar (pas sur un fihcier)
+        return
+    }
+
+    const element = JSON.parse(event.dataTransfer.getData("element"))
+    const sourceRepId = event.dataTransfer.getData("sourceRepId")
+    const typeElem = event.dataTransfer.getData("typeElem")
+
+    if(sourceRepId === "null" || sourceRepId === null || parseInt(sourceRepId) === racine.id){ // on vérifie que le dossier n'est pas déjà à la racine
+      return
+    }
+      
+    if(typeElem === typeFile){
+      await modifyFile(element.id,element.nom,element.contenu,racine.id)
+    }else if(typeElem === typeFolder){
+      await modifyFolder(element.id,element.nom,racine.id)
+    }
+    await refreshRacine()
+}
+
+// click souris
+const handleClickOutside = (event) => {
+
+  // si l'utilisateur clique ailleurs que sur l'input du nouveau fichier, on retire l'input
+   const buttonFileDom = buttonNewFileRef.value?.getButtonDom?.() // récupère la valuer du bouton dans le composant Tooltip
+  if(inputNewFile.value && !inputNewFile.value.contains(event.target) && !buttonFileDom.contains(event.target)) {
+    inputNewFileVisible.value = false;
+  }
+
+  // si l'utilisateur clique ailleurs que sur l'input du nouveau dossier, on retire l'input
+  const buttonFolderDom = buttonNewFolderRef.value?.getButtonDom?.() // récupère la valuer du bouton dans le composant Tooltip
+  if(inputNewFolder.value && !inputNewFolder.value.contains(event.target) && !buttonFolderDom.contains(event.target)) {
+    inputNewFolderVisible.value = false;
+  }
+    
+};
+
+const sidebarStyle = computed(() => {
+  return {
+    width: sidebarWidth.value + "px",
+    transform: props.menuFileOpen
+      ? "translateX(0)"
+      : `translateX(-${sidebarWidth.value}px)`
+  }
+})
+
+const startResize = () => {
+  isResizing.value = true
+  document.body.style.cursor = "ew-resize"
+  document.body.style.userSelect = "none"
+  document.addEventListener("mousemove", resize)
+  document.addEventListener("mouseup", stopResize)
+}
+
+const resize = (event) => {
+  if (!isResizing.value) return
+  
+  const newWidth = event.clientX
+  
+  const minWidth = 120
+  const maxWidth = 500
+  
+  if (newWidth >= minWidth && newWidth <= maxWidth) {
+    sidebarWidth.value = newWidth
+  }
+}
+
+const stopResize = () => {
+  isResizing.value = false
+  document.body.style.cursor = "default"
+  document.body.style.userSelect = ""
+  document.removeEventListener("mousemove", resize)
+  document.removeEventListener("mouseup", stopResize)
+}
+
+// Pour les touches claviers
+function keyboardShortcut(e) {
+
+  // entrer pour créer un nouveau fichier dans la racine
+  if ( e.key === "Enter" && inputNewFileVisible.value) {
+    e.preventDefault()
+    createFile()
+  }
+
+  // entrer pour créer un nouveau dossier dans la racine
+  if ( e.key === "Enter" && inputNewFolderVisible.value) {
+    e.preventDefault()
+    createFolder()
+  }
+}
+
+const clickContextMenu = (event) => {
+
+    // Retire l'input pour créer un dossier à la racine
+    inputNewFolderVisible.value = false
+    // Retire l'input pour créer un fichier à la racine
+    inputNewFileVisible.value = false
+}
+
+
+onMounted(() => {
+  document.addEventListener('click', handleClickOutside);
+  window.addEventListener("keydown", keyboardShortcut)
+  document.addEventListener('contextmenu', clickContextMenu);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleClickOutside);
+  window.removeEventListener("keydown", keyboardShortcut)
+  document.removeEventListener('contextmenu', clickContextMenu);
+});
+
+</script>
+
+
+<style>
+
+/*Sidebar pour les fichiers */
+
+.sidebar_content > ul {
+  padding: 0;  
+  margin: 0;
+}
+
+.sidebar {
+  position: fixed;
+  left: 0;
+  height: 100vh;
+}
+
+.sidebar_content {
+  position: fixed;
+  top: 49px;
+  left:0;
+  height: 100vh;
+  padding: 0px;
+  background-color: rgb(240, 240, 240);
+  border-right: 1px solid black;
+  border-top: 1px solid black;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.sidebar_content.open {
+  left: 0;
+}
+
+.sidebar_content button {
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.div_newFolder img{
+  width: 20px;
+  height: 20px;
+}
+
+.div_newFolder{
+  margin-top:5px;
+  margin-left:8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.inputNewFile{
+  margin-left: 10px;
+}
+
+/* Menu répertoire et fichiers (définis dans File.vue et Repertoire.vue) */
+.menuRepertoire {
+  position: absolute;
+  background: white;
+  border: 1px solid #ccc;
+  padding: 0;
+  z-index: 1000;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+}
+.menuRepertoire ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.menuRepertoire li {
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.menuRepertoire li:hover {
+  background: #eee;
+}
+
+/* Pour modifier la largeur de la side bar */
+
+.resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 100%;
+  cursor: ew-resize;
+  background-color: transparent;
+
+  user-select: none;      
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+.resizer:hover {
+  background-color: rgba(0,0,0,0.1);
+}
+
+</style>

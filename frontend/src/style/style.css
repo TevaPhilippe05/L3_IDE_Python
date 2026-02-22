@@ -1,0 +1,30 @@
+body {
+  margin: 0;
+  padding: 0;
+  background-color: rgb(240, 240, 240);
+}
+
+button {
+  cursor: pointer;
+}
+
+.button_inactive{
+    cursor: default;
+}
+
+button:disabled {
+    cursor: default;
+}
+
+a {
+  text-decoration: none;
+  color: black;
+}
+
+input{
+    width: calc(100% - 10px);          
+    box-sizing: border-box; 
+    overflow: hidden;
+    white-space: nowrap;
+    margin : 5px;
+}

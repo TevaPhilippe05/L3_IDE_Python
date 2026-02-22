@@ -1,0 +1,371 @@
+<template>
+
+<li class="repertoire" >
+    
+   
+    <div 
+        v-if="!isRacine && !inputRenameFolderVisible"
+        class="repertoire_name" 
+        @click="repertoire.ouvert = !repertoire.ouvert"
+        @contextmenu.prevent="openMenuRepertoire($event)"
+        @dragover.prevent="isDragOver = true"
+        @dragleave="isDragOver = false"
+        :class="{ 'drag-over': isDragOver && !isResizing }"
+        :style="{ pointerEvents: isResizing ? 'none' : 'auto' }"
+        @drop="onDrop($event, repertoire)"
+        draggable="true"
+        @dragstart="onDragStart($event, repertoire, repertoireParent,typeFolder)"
+    >
+
+        <button class="chevronButton">
+            <img :src="repertoire.ouvert ? '/rss/chevron_bas.png' : '/rss/chevron_droite.png'"/>
+        </button>
+        <span class="repertoie_label">
+            {{ repertoire.nom }}
+        </span>
+
+    </div>
+    <!-- Champ pour entrer le nom du nouveau fichier-->
+     <div
+        v-else-if="!isRacine"
+        class="repertoireRename"
+     >
+        <button class="chevronButton">
+            <img src="/rss/chevron_droite.png" />
+        </button>
+        <input
+            ref="inputRenameFolder"
+            type="text"
+            name="renameFolder"
+            class="inputRenameFolder"
+            required
+            minlength="1"
+            size="10" 
+        />
+    </div>
+
+    <div 
+        v-if="repertoire.ouvert"
+        :class="isRacine ? '' : 'contenuRepertoire'"
+    > <!-- Affichage sous répertoires -->
+        <Repertoire
+            v-for="sousRep in repertoire.folders"
+            :key="'folder-'+sousRep.id"
+            :repertoire="sousRep"
+            :repertoireParent="repertoire"
+            :isRacine="false"
+            :idParent="repertoire.id"
+        />
+
+        <!-- Champ pour entrer le nom du nouveau dossier-->
+        <div
+            v-if="inputnewFolderVisible"
+            class="div_newFolder"
+            ref="divNewFolder"
+        >
+            <img :src="'/rss/chevron_droite.png'" />
+            <input
+                ref="inputNewFolder"
+                type="text"
+                name="newFolder"
+                required
+                minlength="1"
+                size="10" />
+        </div>
+
+         <!-- affichage des fichiers-->
+        <File
+            v-for="fichier in repertoire.files"
+            :key="'file-'+fichier.id"  
+            :file="fichier"
+            :repertoireParent="repertoire"
+        />
+
+        <!-- Champ pour entrer le nom du nouveau fichier-->
+        <input
+            v-if="inputNewFileVisible"
+            ref="inputNewFile"
+            type="text"
+            name="newFile"
+            class="inputNewFile"
+            required
+            minlength="1"
+            size="10" 
+        />
+
+    </div>
+
+</li>
+
+
+<!-- Menu pour les répertoires -->
+ <Teleport to="body">
+    <div 
+    v-if="repertoire.id === menuFolderOpenId" 
+    ref = "menuRep"
+    class="menuRepertoire"
+    :style="{top:repY + 'px', left:repX + 'px'}">
+        <ul>
+            <li @click.stop="createInputRenameFolder">
+                Renommer
+            </li>
+            <li @click.stop="createNewFile">
+                Nouveau fichier
+            </li>
+            <li @click.stop="createNewFolder">
+                Nouveau dossier
+            </li>
+            <li @click.stop="openPopupDeleteFolder">
+                Supprimer dossier
+            </li>
+        </ul>
+    </div>
+</Teleport>
+
+</template>
+
+<script setup>
+import { isDescendant, refreshRacine } from '../utils/editorUtils.js';
+import { typeFile, typeFolder, isResizing ,openPopupDeleteElement, onDragStart, renameElement, menuFolderOpenId, createElement, menuFileOpenId, createInputRenameElement, openMenuElement, createNewElement } from '../utils/folderUtils.js'
+import { ref, onMounted, onBeforeUnmount } from "vue";
+import { modifyFile, modifyFolder } from '../utils/getData.js';
+import File from "./File.vue"
+
+const props = defineProps({
+  repertoire: Object,
+  repertoireParent: Object,
+  isRacine: Boolean,
+  idParent: Number,
+});
+
+const { repertoire, repertoireParent, isRacine, idParent } = props;
+
+const isDragOver = ref(false); // indique si le répertoire courant est survolé lors d'un déplacement de fichier
+
+
+// Pour le menu des repértoires
+const repX = ref(0);
+const repY = ref(0);
+const menuRep = ref(null);
+
+// Pour la création de fichiers
+const inputNewFileVisible = ref(false);
+const inputNewFile = ref(null);
+
+// Pour la création de répertoires
+const inputNewFolder = ref(null);
+const inputnewFolderVisible = ref(false);
+
+// Pour renommer un dossier
+const inputRenameFolderVisible = ref(false)
+const inputRenameFolder = ref(null)
+
+// ouvre la popup pour delete le dossier
+const openPopupDeleteFolder = () => {
+    openPopupDeleteElement(menuFolderOpenId,typeFolder,repertoire)
+}
+
+// fait apparaître l'input pour renommer un dossier
+const createInputRenameFolder = () => {
+    createInputRenameElement(inputRenameFolder,inputRenameFolderVisible,menuFolderOpenId,repertoire.nom)
+}
+
+// fait apparaître l'input pour saisir le nom du nouveau dossier
+const createNewFolder = () => {
+    createNewElement(inputNewFolder,inputnewFolderVisible,repertoire,menuFolderOpenId)
+}
+
+
+// fait apparaître l'input pour saisir le nom du nouveau fichier
+const createNewFile = () => {
+    createNewElement(inputNewFile,inputNewFileVisible,repertoire,menuFolderOpenId)
+}
+
+
+const openMenuRepertoire = (event) => {
+    openMenuElement(event,repertoire.id,menuFolderOpenId,repX,repY,menuFileOpenId)
+}
+
+// Pour créer un fichier
+const createFile = () => {
+    createElement(typeFile,inputNewFile,inputNewFileVisible,repertoire.id)
+}
+
+// Pour créer un dossier
+const createFolder = () => {
+    createElement(typeFolder,inputNewFolder,inputnewFolderVisible,repertoire.id)
+}
+
+// Pour renommer un dossier
+const renameFolder = () => {
+    renameElement(typeFolder,inputRenameFolder,inputRenameFolderVisible,repertoire,idParent)
+}
+
+
+// se déclanche quand on dépose un fichier ou dossier sur un dossier
+const  onDrop = async (event, targetRepertoire) => {
+    const element = JSON.parse(event.dataTransfer.getData("element")) // on retransforme element en objet
+    const sourceRepId = event.dataTransfer.getData("sourceRepId")
+    const typeElem = event.dataTransfer.getData("typeElem")
+    const elemId = element.id
+    const targetRepertoireId = targetRepertoire.id
+
+    // Si l'élément qu'on déplace est un dossier, on le déplace uniquement si sa cible n'est pas lui-même, son dossier parent ou un dossier qu'il contient
+     if(elemId!=targetRepertoireId && sourceRepId!=targetRepertoireId && !isDescendant(targetRepertoire,element)){
+        if(typeElem === typeFile){
+            await modifyFile(elemId,element.nom,element.contenu,targetRepertoireId)
+        }else if(typeElem === typeFolder){
+            await modifyFolder(elemId,element.nom,targetRepertoireId)
+        }
+        await refreshRacine()
+    }
+
+    isDragOver.value = false
+}
+
+// click souris
+const handleClickOutside = (event) => {
+
+  // Si l'utilisateur clique ailleurs que sur le MENU DOSSIER , on ferme le menu dossier
+  if (menuRep.value && !menuRep.value.contains(event.target)) {
+    menuFolderOpenId.value = null;
+  }
+
+  // si l'utilisateur clique ailleurs que sur l'INPUT du nouveau FICHIER, on retire l'input
+  if(inputNewFile.value && !inputNewFile.value.contains(event.target) ) {
+    inputNewFileVisible.value = false;
+  }
+
+  // si l'utilisateur clique ailleurs que sur l'INPUT du nouveau DOSSIER, on retire l'input
+  if(inputNewFolder.value && !inputNewFolder.value.contains(event.target)  ) {
+    inputnewFolderVisible.value = false;
+  }
+
+   // Si l'utilisateur clique ailleurs que sur l'INPUT RENAME DOSSIER, on ferme le menu fichier
+  if (inputRenameFolder.value && !inputRenameFolder.value.contains(event.target)  ) {
+    inputRenameFolderVisible.value = false;
+  } 
+};
+
+//  surveille les touches claviers
+function keyboardShortcut(e) {
+
+  // entrer pour créer un nouveau fichier dans la racine
+  if ( e.key === "Enter" && inputNewFileVisible.value) {
+    e.preventDefault()
+    createFile()
+  }
+
+  // entrer pour créer un nouveau dossier dans la racine
+  if ( e.key === "Enter" && inputnewFolderVisible.value) {
+    e.preventDefault()
+    createFolder()
+  }
+
+  // entrer pour renommer un dossier
+  if ( e.key === "Enter" && inputRenameFolder.value) {
+    e.preventDefault()
+    renameFolder()
+  }
+}
+
+// Surveille le click droit
+const clickContextMenu = (event) => {
+
+    inputNewFileVisible.value = false     // Retire l'input pour créer un fichier
+    inputnewFolderVisible.value = false   // Retire l'input pour créer un dossier
+    inputRenameFolderVisible.value = false // Retire l'input pour renommer un dossier
+}
+
+
+onMounted(() => {
+    document.addEventListener('click', handleClickOutside);
+    document.addEventListener('contextmenu', clickContextMenu);
+    window.addEventListener("keydown", keyboardShortcut)
+});
+
+onBeforeUnmount(() => {
+    document.removeEventListener('click', handleClickOutside);
+    document.removeEventListener('contextmenu', clickContextMenu);
+    window.removeEventListener("keydown", keyboardShortcut)
+});
+
+</script>
+
+<style>
+
+li {
+    list-style: none;
+    margin:0;
+    padding:0;
+}
+
+.repertoire {
+    margin: 0;
+    box-sizing: border-box;
+}
+
+.repertoire > ul > li {
+    cursor: pointer;
+}
+
+.repertoire > ul {
+  padding: 0;  
+  margin: 0;
+}
+
+.repertoie_label{
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.repertoire_name{
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+    width: 100%;
+    min-width: 0;
+}
+
+.repertoire_name.drag-over {
+  background-color: rgba(100, 150, 250, 0.3);
+}
+
+.repertoire_name:hover {
+  background-color: rgba(100, 150, 250, 0.3);
+}
+
+.chevronButton {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  margin-right: 2px;
+  margin:0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chevronButton img {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.contenuRepertoire{
+    border-left: 1px solid rgb(124, 123, 123);
+    box-sizing: border-box;
+    padding-left: 5px;
+    margin-left: 15px;
+}
+
+.repertoireRename{
+    display: flex;
+    align-items: center;
+}
+
+</style>

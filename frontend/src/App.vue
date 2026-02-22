@@ -6,7 +6,10 @@
       </Header>
 
 
-    <div :class="['main_content', { shifted: menuFileOpen }]" >
+    <div 
+      :class="['main_content', { shifted: menuFileOpen }]" 
+      :style="layoutStyle"  
+    >
     <RouterView/>
     </div>
     
@@ -14,10 +17,16 @@
 </template>
 
 <script setup>
-import Header from "./Header.vue"
-import { ref } from "vue"
+import Header from "./composant/Header.vue"
+import { ref, computed } from "vue"
+import { sidebarWidth } from "./utils/folderUtils";
 
 const menuFileOpen = ref(false)
+
+// calcule la largeur de l'éditeur
+const layoutStyle = computed(() => ({
+  "--sidebar-width": sidebarWidth.value + 10 + "px"
+}))
 
 </script>
 
@@ -28,8 +37,8 @@ const menuFileOpen = ref(false)
 }
 
 .main_content.shifted {
-  margin-left: 150px; 
-  width: calc(100vw - 150px);
+  margin-left: var(--sidebar-width);
+  width: calc(100vw - var(--sidebar-width));
 }
 
 

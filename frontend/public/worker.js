@@ -24,6 +24,12 @@ onmessage = async (e) => {
   if (!ready) return;
 
   const userCode = e.data.code;
+  const lines = userCode.split("\n");
+  const hasRealCode = lines.some(l => l.trim() && !l.trim().startsWith("#"));
+
+  const indentedUserCode = hasRealCode
+  ? lines.map(l => "    " + l).join("\n")
+  : "    pass";
 
   const wrappedCode = `
 import sys, traceback
@@ -49,7 +55,7 @@ sys.stdout = JSStdout()
 sys.stderr = JSStdout()
 
 try:
-${userCode.split("\n").map(l => "    " + l).join("\n")}
+${indentedUserCode.split("\n").map(l => "    " + l).join("\n")}
 except Exception:
     traceback.print_exc()
 `;
