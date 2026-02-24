@@ -60,7 +60,7 @@
 import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
 import * as monaco from "monaco-editor";
 import { setupTheme  } from '../utils/theme.js';
-import { initEditorUtils, moveOpenFile, saveFile, openFile, isModifiedRef, getCodeActif, listOpenFiles, isFileOpen } from '../utils/editorUtils.js';
+import { getNameFileActive, initEditorUtils, moveOpenFile, saveFile, openFile, isModifiedRef, getCodeActif, listOpenFiles, isFileOpen } from '../utils/editorUtils.js';
 import { typeFile, typeTab } from "../utils/folderUtils.js";
 import TabFile from "./TabFile.vue";
 
@@ -240,7 +240,8 @@ const run = () => {
     return;
   }
 
-  addLog("[Running]\n\n", "running");
+  const nameFile = getNameFileActive()
+  addLog("[Running] "+nameFile+".py"+"\n\n", "running");
 
   isRunning.value = true;
   const code = editor.getValue();

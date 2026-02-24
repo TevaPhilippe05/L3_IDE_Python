@@ -12,7 +12,7 @@
     ref="tabFileRef"
 >
     <span class="contenuTabFile">
-        {{ fileName }}
+        {{ fileName +".py"}}
     </span>
     <button @click.stop="closeFile(file.id)">
         <img src="/rss/close_icone.png" />

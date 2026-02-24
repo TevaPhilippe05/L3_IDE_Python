@@ -175,6 +175,11 @@ export const isFileOpen = (idFile) => {
   return false
 }
 
+// renvoie le nom du fichier actif
+export const getNameFileActive = () => {
+  return getFile(idFileActive.value).nom
+}
+
 // ---------- Fonctions utiles --------------
 
 // Fonction pour changer le code dans l'éditeur
