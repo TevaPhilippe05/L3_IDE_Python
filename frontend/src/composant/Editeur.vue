@@ -61,7 +61,7 @@ import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
 // import * as monaco from "monaco-editor";
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js';
 import { setupTheme  } from '../utils/theme.js';
-import { getNameFileActive, initEditorUtils, moveOpenFile, saveFile, openFile, isModifiedRef, getCodeActif, listOpenFiles, isFileOpen } from '../utils/editorUtils.js';
+import { getFileActive, initEditorUtils, moveOpenFile, saveFile, openFile, isModifiedRef, getCodeActif, listOpenFiles, isFileOpen } from '../utils/editorUtils.js';
 import { typeFile, typeTab } from "../utils/folderUtils.js";
 import TabFile from "./TabFile.vue";
 
@@ -242,20 +242,27 @@ const run = async () => {
   }
 
 
-  const nameFile = await getNameFileActive() // récupère le nom du fichier
-
-  const indexExtension = nameFile.lastIndexOf('.');   // Cherche l'extension du nom du fichier
-  const extension = nameFile.slice(indexExtension); // inclut le point
+  const fileActive = await getFileActive() // récupère le fichier
+  let pathFile = "" // Arrangement temporaire en attende de la réponse de la cliente
+  let extension = ""
+  let indexExtension = -1
+  if(fileActive != null){
+    const nameFile = fileActive.nom // récupère le nom du fichier
+    pathFile = fileActive.path // récupère le chemin du fichier
+    const indexExtension = nameFile.lastIndexOf('.');   // Cherche l'extension du nom du fichier
+    extension = nameFile.slice(indexExtension); // inclut le point
+  }
+  
 
   if(indexExtension != -1 && extension != ".py"){
     return
   }
 
-  addLog("[Running] "+nameFile+"\n\n", "running");
+  addLog("[Running] "+pathFile+"\n\n", "running");
 
   isRunning.value = true;
   const code = editor.getValue();
-  worker.postMessage({ code, nameFile });
+  worker.postMessage({ code });
 }
 
 // Pour stopper le code
@@ -387,9 +394,6 @@ onMounted(async () => {
 
   initEditorUtils({ 
     editor, 
-    worker, 
-    pyodideReady, 
-    consoleContainer: consoleContainer.value, 
     isRunning,
     model,
     savedVersionId 

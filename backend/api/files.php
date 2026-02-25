@@ -127,11 +127,18 @@ if ($method === 'GET') {
         exit;
     }
 
+    // chemin du fichier sans le dossier user_X
+    $relativePath = ltrim(str_replace($userRoot, '', $filePath), DIRECTORY_SEPARATOR);
+    // Pour que les séparateurs entre les noms de fichiers/dossiers soient : '/'
+    $relativePath = str_replace('\\', '/', $relativePath);
+
+
     echo json_encode([
         "success"=>true,
         "id"=>$id,
         "nom"=>basename($filePath),
-        "contenu"=>file_get_contents($filePath)
+        "contenu"=>file_get_contents($filePath),
+        "path"=> $relativePath
     ]);
     exit;
 }

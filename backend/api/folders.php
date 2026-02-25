@@ -6,10 +6,12 @@ header("Content-Type: application/json");
 
 define('SANDBOX_ROOT', __DIR__ . '/../sandbox');
 
+// Génère un id unique
 function generateUUID() {
     return bin2hex(random_bytes(16));
 }
 
+// Récupère l'id d'un dossier
 function getFolderId($folderPath) {
     $metaFile = $folderPath . '/.meta';
 
@@ -19,6 +21,7 @@ function getFolderId($folderPath) {
     return $data['id'] ?? null;
 }
 
+// s'assure qu'un dossier a un id unique associé
 function ensureFolderId($folderPath) {
     $metaFile = $folderPath . '/.meta';
 
@@ -31,6 +34,7 @@ function ensureFolderId($folderPath) {
     return $id;
 }
 
+// Renvoie un dossier en fonction de son id (dans le repertoire de l'utilsiateur donné)
 function findFolderById($basePath, $id) {
 
     if (!is_dir($basePath)) return null;
@@ -57,6 +61,7 @@ function findFolderById($basePath, $id) {
     return null;
 }
 
+// Supprime un dossier et tout ses enfants
 function deleteFolderRecursive($dir) {
 
     $files = scandir($dir);
@@ -77,6 +82,7 @@ function deleteFolderRecursive($dir) {
     rmdir($dir);
 }
 
+// Récupération des données
 
 $method = $_SERVER['REQUEST_METHOD'];
 $input = json_decode(file_get_contents("php://input"), true);
@@ -89,7 +95,7 @@ if (!$userId) {
     exit;
 }
 
-$userRoot = SANDBOX_ROOT . "/user_" . $userId;
+$userRoot = SANDBOX_ROOT . "/user_" . $userId; // chemin du répertoire personnel du user
 
 if (!is_dir($userRoot)) {
     echo json_encode(["success"=>false,"error"=>"Utilisateur introuvable"]);
@@ -98,11 +104,13 @@ if (!is_dir($userRoot)) {
 
 ensureFolderId($userRoot);
 
+// Renvoie un dossier en fonction de son id et de l'id du user
 if ($method === 'GET') {
     echo json_encode(["success"=>true]);
     exit;
 }
 
+// Crée un dossier en fonction de l'id du user, d'un nom, et de son dossier parent
 if ($method === 'POST') {
 
     $nom = $input['nom'] ?? 'NouveauDossier';
@@ -134,70 +142,67 @@ if ($method === 'POST') {
     exit;
 }
 
+// Modifie un dossier
 if ($method === 'PUT') {
-
     $id = $input['id'] ?? null;
     $nouveauNom = $input['nom'] ?? null;
     $nouveauParentId = $input['parent'] ?? null;
 
+    // vérifie l'id
     if (!$id) {
         echo json_encode(["success"=>false,"error"=>"ID manquant"]);
         exit;
     }
 
+    // récupère et vérifie l'existence du dossier
     $currentPath = findFolderById($userRoot, $id);
-
     if (!$currentPath) {
         echo json_encode(["success"=>false,"error"=>"Dossier introuvable"]);
         exit;
     }
 
+    // récupère et modifie le parent dossier
     $targetParentPath = $nouveauParentId
         ? findFolderById($userRoot, $nouveauParentId)
         : dirname($currentPath);
-
     if (!$targetParentPath) {
         echo json_encode(["success"=>false,"error"=>"Nouveau parent introuvable"]);
         exit;
     }
 
+    // récupère et modifie le nom du dossier
     $finalName = $nouveauNom ?? basename($currentPath);
     $newPath = $targetParentPath . DIRECTORY_SEPARATOR . $finalName;
-
     if ($newPath === $currentPath) {
         echo json_encode(["success"=>true]);
         exit;
     }
-
     if (file_exists($newPath)) {
         echo json_encode(["success"=>false,"error"=>"Nom déjà utilisé"]);
         exit;
     }
 
     rename($currentPath, $newPath);
-
     echo json_encode(["success"=>true]);
     exit;
 }
 
+// Supprime un dossier
 if ($method === 'DELETE') {
 
     $id = $input['id'] ?? null;
-
-    if (!$id) {
+    if (!$id) { // si pas d'id -> erreur
         echo json_encode(["success"=>false,"error"=>"ID manquant"]);
         exit;
     }
 
     $folderPath = findFolderById($userRoot, $id);
-
-    if (!$folderPath) {
+    if (!$folderPath) { // si le dossier n'est pas trouvé -> erreur
         echo json_encode(["success"=>false,"error"=>"Dossier introuvable"]);
         exit;
     }
 
-    deleteFolderRecursive($folderPath);
-
+    deleteFolderRecursive($folderPath); // supprime ses enfants
     echo json_encode(["success"=>true]);
     exit;
 }

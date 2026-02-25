@@ -73,7 +73,7 @@ const openPopupDeleteFile = () => {
 
 // Ouvre le menu du fichier
 const openMenuFile = (event) => {
-  openMenuElement(event,file.id,menuFileOpenId,fileX,fileY,menuFolderOpenId)
+  openMenuElement(event,file.id,menuFileOpenId,fileX,fileY,menuFolderOpenId,typeFile)
 }
 
 // Affiche l'input pour renommer un fichier
@@ -86,6 +86,10 @@ const renameFile = () => {
   renameElement(typeFile,inputRenameFile,inputRenameFileVisible,file,repertoireParent.id)
 }
 
+// Ferme le menu du fichier
+const closeMenu = () => {
+  menuFileOpenId.value = null;
+};
 
 // click souris
 const handleClickOutside = (event) => {
@@ -121,12 +125,14 @@ onMounted(() => {
   document.addEventListener('click', handleClickOutside);
   document.addEventListener('contextmenu', clickContextMenu);
   window.addEventListener("keydown", keyboardShortcut)
+  document.addEventListener('scroll', closeMenu, true); 
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside);
   document.removeEventListener('contextmenu', clickContextMenu);
   window.removeEventListener("keydown", keyboardShortcut)
+  document.removeEventListener('scroll', closeMenu, true);
 });
 
 

@@ -4,7 +4,7 @@
   <div 
     :class="['sidebar_content', { open: menuFileOpen }]"
     :style="sidebarStyle"
-    @dragover.prevent
+    @dragover.prevent="handleDragOver"
     @drop="onDropRoot"
   >
 
@@ -33,32 +33,35 @@
         :isRacine="true"
         :idParent="null"
         />
+
+        <!-- Champ pour entrer le nom du nouveau fichier-->
+      <input
+        v-if="inputNewFileVisible"
+        ref="inputNewFile"
+        type="text"
+        name="newFileRacine"
+        class="inputNewFile"
+        required
+        minlength="1"
+      />
+
+      <!-- Champ pour entrer le nom du nouveau dossier-->
+      <div
+        v-if="inputNewFolderVisible"
+        class="div_newFolder"
+        ref="divNewFolder"
+      >
+        <img :src="'/rss/chevron_droite.png'" />
+        <input
+          ref="inputNewFolder"
+          type="text"
+          name="newFolderRacine"
+          required
+          minlength="1" />
+      </div>
+
     </ul>
 
-    <!-- Champ pour entrer le nom du nouveau fichier-->
-    <input
-      v-if="inputNewFileVisible"
-      ref="inputNewFile"
-      type="text"
-      name="newFileRacine"
-      class="inputNewFile"
-      required
-      minlength="1"/>
-
-    <!-- Champ pour entrer le nom du nouveau dossier-->
-    <div
-      v-if="inputNewFolderVisible"
-      class="div_newFolder"
-      ref="divNewFolder"
-    >
-      <img :src="'/rss/chevron_droite.png'" />
-      <input
-        ref="inputNewFolder"
-        type="text"
-        name="newFolderRacine"
-        required
-        minlength="1" />
-    </div>
 
     <div
       v-if="menuFileOpen"
@@ -75,10 +78,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, computed } from "vue";
+import { ref, onMounted, onBeforeUnmount, computed, nextTick } from "vue";
 import Repertoire from './Repertoire.vue';
 import Tooltip from "./Tooltip.vue";
-import { racine, refreshRacine } from "../utils/editorUtils";
+import { racine, refreshRacine } from "../utils/treeUtils"
 import { typeFile, typeFolder, isResizing, sidebarWidth, createNewElementRacine, createElement } from "../utils/folderUtils";
 import { modifyFile, modifyFolder } from "../utils/getData";
 import PopupDelete from "./DeletePopUp.vue"
@@ -107,11 +110,13 @@ const createNewFile = () => {
 // Crée l'input pour saisir le nom du dossier à créer
 const createNewFolder = () => {
   createNewElementRacine(inputNewFolder,inputNewFolderVisible)
+  nextTick(() => scrollToBottom())
 }
 
 // Pour créer un fichier
 const createFile = () => {
   createElement(typeFile,inputNewFile,inputNewFileVisible,racine.id)
+  nextTick(() => scrollToBottom())
 }
 
 // Pour créer un dossier
@@ -197,6 +202,40 @@ const stopResize = () => {
   document.removeEventListener("mouseup", stopResize)
 }
 
+// ---------------- Pour gérer la scroll bar
+
+
+const scrollSpeed = 10        // vitesse du scroll
+const scrollZoneSize = 40     // zone sensible en px (haut/bas)
+
+// Pour que la scrollBar descende automatiquement vers le bas
+const scrollToBottom = () => {
+  const sidebar = document.querySelector(".sidebar_content");
+  if (sidebar) {
+    sidebar.scrollTop = sidebar.scrollHeight;
+  }
+}
+
+const handleDragOver = (event) => {
+  const sidebar = document.querySelector(".sidebar_content")
+  if (!sidebar) return
+
+  const rect = sidebar.getBoundingClientRect()
+  const mouseY = event.clientY
+
+  // Si souris proche du haut
+  if (mouseY < rect.top + scrollZoneSize) {
+    sidebar.scrollTop -= scrollSpeed
+  }
+  
+  // Si souris proche du bas
+  else if (mouseY > rect.bottom - scrollZoneSize) {
+    sidebar.scrollTop += scrollSpeed
+  }
+}
+
+// -------------------
+
 // Pour les touches claviers
 function keyboardShortcut(e) {
 
@@ -256,8 +295,9 @@ onBeforeUnmount(() => {
   position: fixed;
   top: 49px;
   left:0;
-  height: 100vh;
+  height: calc(100vh - 119px);;
   padding: 0px;
+  padding-bottom: 70px;
   background-color: rgb(240, 240, 240);
   border-right: 1px solid black;
   border-top: 1px solid black;

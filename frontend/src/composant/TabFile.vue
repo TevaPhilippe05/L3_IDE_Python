@@ -25,6 +25,7 @@
 import { ref, computed } from "vue";
 import { moveOpenFile, openFile, closeFile, idFileActive, isFileOpen, insertBeforeFile  } from "../utils/editorUtils";
 import { onDragStart, typeTab, typeFile } from "../utils/folderUtils";
+import { getFileRacine } from "../utils/treeUtils";
 
 const { file } = defineProps({
   file: Object
@@ -32,7 +33,15 @@ const { file } = defineProps({
 
 const tabFileRef = ref(null)
 
-const fileName = computed(() => file.nom ?? "");
+
+const fileName = computed(() => {
+    const filetmp = getFileRacine(file.id)
+    if(filetmp != null){
+        return filetmp.nom
+    }else{
+        return ""
+    }
+})
 
 const onDragOver = (event) => {
   event.preventDefault(); // Obligatoire pour autoriser le drop

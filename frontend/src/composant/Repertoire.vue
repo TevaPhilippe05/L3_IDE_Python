@@ -125,7 +125,7 @@
 </template>
 
 <script setup>
-import { isDescendant, refreshRacine } from '../utils/editorUtils.js';
+import { isDescendant, refreshRacine } from '../utils/treeUtils.js';
 import { typeFile, typeFolder, isResizing ,openPopupDeleteElement, onDragStart, renameElement, menuFolderOpenId, createElement, menuFileOpenId, createInputRenameElement, openMenuElement, createNewElement } from '../utils/folderUtils.js'
 import { ref, onMounted, onBeforeUnmount } from "vue";
 import { modifyFile, modifyFolder } from '../utils/getData.js';
@@ -183,7 +183,7 @@ const createNewFile = () => {
 
 
 const openMenuRepertoire = (event) => {
-    openMenuElement(event,repertoire.id,menuFolderOpenId,repX,repY,menuFileOpenId)
+    openMenuElement(event,repertoire.id,menuFolderOpenId,repX,repY,menuFileOpenId,typeFolder)
 }
 
 // Pour créer un fichier
@@ -222,6 +222,11 @@ const  onDrop = async (event, targetRepertoire) => {
 
     isDragOver.value = false
 }
+
+// Ferme le menu et les inputs du dossier
+const closeMenu = () => {
+    menuFolderOpenId.value = null;
+};
 
 // click souris
 const handleClickOutside = (event) => {
@@ -282,12 +287,14 @@ onMounted(() => {
     document.addEventListener('click', handleClickOutside);
     document.addEventListener('contextmenu', clickContextMenu);
     window.addEventListener("keydown", keyboardShortcut)
+    document.addEventListener('scroll', closeMenu, true); 
 });
 
 onBeforeUnmount(() => {
     document.removeEventListener('click', handleClickOutside);
     document.removeEventListener('contextmenu', clickContextMenu);
     window.removeEventListener("keydown", keyboardShortcut)
+    document.removeEventListener('scroll', closeMenu, true);
 });
 
 </script>
@@ -318,6 +325,8 @@ li {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+    min-width: 0;
+    flex: 1;    
 }
 
 .repertoire_name{
