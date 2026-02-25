@@ -2,96 +2,204 @@
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE");
 header("Access-Control-Allow-Headers: Content-Type");
+header("Content-Type: application/json");
 
-require "../config/db.php";
+define('SANDBOX_ROOT', __DIR__ . '/../sandbox');
+
+function generateUUID() {
+    return bin2hex(random_bytes(16));
+}
+
+function getFolderId($folderPath) {
+    $metaFile = $folderPath . '/.meta';
+
+    if (!file_exists($metaFile)) return null;
+
+    $data = json_decode(file_get_contents($metaFile), true);
+    return $data['id'] ?? null;
+}
+
+function ensureFolderId($folderPath) {
+    $metaFile = $folderPath . '/.meta';
+
+    if (file_exists($metaFile)) {
+        return getFolderId($folderPath);
+    }
+
+    $id = generateUUID();
+    file_put_contents($metaFile, json_encode(["id" => $id]));
+    return $id;
+}
+
+function findFolderById($basePath, $id) {
+
+    if (!is_dir($basePath)) return null;
+
+    $currentId = getFolderId($basePath);
+    if ($currentId === $id) {
+        return $basePath;
+    }
+
+    $items = scandir($basePath);
+
+    foreach ($items as $item) {
+
+        if ($item === '.' || $item === '..') continue;
+
+        $fullPath = $basePath . DIRECTORY_SEPARATOR . $item;
+
+        if (is_dir($fullPath)) {
+            $found = findFolderById($fullPath, $id);
+            if ($found) return $found;
+        }
+    }
+
+    return null;
+}
+
+function deleteFolderRecursive($dir) {
+
+    $files = scandir($dir);
+
+    foreach ($files as $file) {
+
+        if ($file === '.' || $file === '..') continue;
+
+        $fullPath = $dir . DIRECTORY_SEPARATOR . $file;
+
+        if (is_dir($fullPath)) {
+            deleteFolderRecursive($fullPath);
+        } else {
+            unlink($fullPath);
+        }
+    }
+
+    rmdir($dir);
+}
+
 
 $method = $_SERVER['REQUEST_METHOD'];
 $input = json_decode(file_get_contents("php://input"), true);
 if (!$input) $input = $_POST;
 
-// Fonction pour supprimer un dossier et tout ce qu'il contient
-function deleteFolderCascade($pdo, $folderId)
-{
-    // Supprimer tous les fichiers du dossier
-    $stmt = $pdo->prepare("DELETE FROM files WHERE parent=?");
-    $stmt->execute([$folderId]);
+$userId = intval($input['user_id'] ?? $_GET['user_id'] ?? 0);
 
-    // Récupérer tous les sous-dossiers
-    $stmt = $pdo->prepare("SELECT id FROM folders WHERE parent=?");
-    $stmt->execute([$folderId]);
-    $subfolders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+if (!$userId) {
+    echo json_encode(["success"=>false,"error"=>"user_id manquant"]);
+    exit;
+}
 
-    // Supprimer récursivement les sous-dossiers
-    foreach ($subfolders as $sub) {
-        deleteFolderCascade($pdo, $sub['id']);
+$userRoot = SANDBOX_ROOT . "/user_" . $userId;
+
+if (!is_dir($userRoot)) {
+    echo json_encode(["success"=>false,"error"=>"Utilisateur introuvable"]);
+    exit;
+}
+
+ensureFolderId($userRoot);
+
+if ($method === 'GET') {
+    echo json_encode(["success"=>true]);
+    exit;
+}
+
+if ($method === 'POST') {
+
+    $nom = $input['nom'] ?? 'NouveauDossier';
+    $parentId = $input['parent'] ?? null;
+
+    $parentPath = $parentId
+        ? findFolderById($userRoot, $parentId)
+        : $userRoot;
+
+    if (!$parentPath) {
+        echo json_encode(["success"=>false,"error"=>"Parent introuvable"]);
+        exit;
     }
 
-    // Supprimer le dossier lui-même
-    $stmt = $pdo->prepare("DELETE FROM folders WHERE id=?");
-    $stmt->execute([$folderId]);
+    $newPath = $parentPath . DIRECTORY_SEPARATOR . $nom;
+
+    if (file_exists($newPath)) {
+        echo json_encode(["success"=>false,"error"=>"Dossier déjà existant"]);
+        exit;
+    }
+
+    mkdir($newPath);
+    $newId = ensureFolderId($newPath);
+
+    echo json_encode([
+        "success"=>true,
+        "id"=>$newId
+    ]);
+    exit;
 }
 
-switch ($method) {
+if ($method === 'PUT') {
 
-    // Lister tous les dossiers
-    case 'GET':
-        $stmt = $pdo->query("SELECT * FROM folders");
-        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
-        break;
+    $id = $input['id'] ?? null;
+    $nouveauNom = $input['nom'] ?? null;
+    $nouveauParentId = $input['parent'] ?? null;
 
-    // Ajouter un dossier
-    case 'POST':
-        $nom = $input['nom'] ?? 'NouveauDossier';
-        $parent = $input['parent'] ?? null;
-        $ouvert = $input['ouvert'] ?? 0;
+    if (!$id) {
+        echo json_encode(["success"=>false,"error"=>"ID manquant"]);
+        exit;
+    }
 
-        try {
+    $currentPath = findFolderById($userRoot, $id);
 
+    if (!$currentPath) {
+        echo json_encode(["success"=>false,"error"=>"Dossier introuvable"]);
+        exit;
+    }
 
-            $stmt = $pdo->prepare("INSERT INTO folders (nom, parent, ouvert) VALUES (?, ?, ?)");
-            $stmt->execute([$nom, $parent, $ouvert]);
-            echo json_encode([
-                "success" => true,
-                "id" => $pdo->lastInsertId(),
-                "message" => "Dossier créé avec succès"
-            ]);
-        } catch (PDOException $e) {
-            echo json_encode(["success" => false, "error" => $e->getMessage()]);
-        }
-        break;
+    $targetParentPath = $nouveauParentId
+        ? findFolderById($userRoot, $nouveauParentId)
+        : dirname($currentPath);
 
-    // Modifier un dossier
-    case 'PUT':
-        $id = $input['id'] ?? 0;
-        $nom = $input['nom'] ?? '';
-        $parent = $input['parent'] ?? null;
-        $ouvert = $input['ouvert'] ?? 0;
+    if (!$targetParentPath) {
+        echo json_encode(["success"=>false,"error"=>"Nouveau parent introuvable"]);
+        exit;
+    }
 
-        try {
-            $stmt = $pdo->prepare("UPDATE folders SET nom = ?, parent = ?, ouvert = ? WHERE id = ?");
-            $stmt->execute([$nom, $parent, $ouvert, $id]);
+    $finalName = $nouveauNom ?? basename($currentPath);
+    $newPath = $targetParentPath . DIRECTORY_SEPARATOR . $finalName;
 
-            echo json_encode(["success" => true]);
-        } catch (PDOException $e) {
-            echo json_encode([
-                "success" => false,
-                "error" => $e->getMessage()
-            ]);
-        }
-        break;
+    if ($newPath === $currentPath) {
+        echo json_encode(["success"=>true]);
+        exit;
+    }
 
-    // Supprimer un dossier et tout son contenu
-    case 'DELETE':
-        $id = $input['id'] ?? 0;
+    if (file_exists($newPath)) {
+        echo json_encode(["success"=>false,"error"=>"Nom déjà utilisé"]);
+        exit;
+    }
 
-        try {
-            deleteFolderCascade($pdo, $id);
-            echo json_encode(["success" => true, "message" => "Dossier et son contenu supprimés"]);
-        } catch (PDOException $e) {
-            echo json_encode(["success" => false, "error" => $e->getMessage()]);
-        }
-        break;
+    rename($currentPath, $newPath);
 
-    default:
-        echo json_encode(["success" => false, "error" => "Méthode non supportée"]);
+    echo json_encode(["success"=>true]);
+    exit;
 }
+
+if ($method === 'DELETE') {
+
+    $id = $input['id'] ?? null;
+
+    if (!$id) {
+        echo json_encode(["success"=>false,"error"=>"ID manquant"]);
+        exit;
+    }
+
+    $folderPath = findFolderById($userRoot, $id);
+
+    if (!$folderPath) {
+        echo json_encode(["success"=>false,"error"=>"Dossier introuvable"]);
+        exit;
+    }
+
+    deleteFolderRecursive($folderPath);
+
+    echo json_encode(["success"=>true]);
+    exit;
+}
+
+echo json_encode(["success"=>false,"error"=>"Méthode non supportée"]);

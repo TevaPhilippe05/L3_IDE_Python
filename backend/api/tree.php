@@ -2,45 +2,91 @@
 header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json");
 
-require "../config/db.php";
+define('SANDBOX_ROOT', __DIR__ . '/../sandbox');
 
-function buildTree($folderId, $pdo) {
-    // Dossier courant
-    $stmt = $pdo->prepare("SELECT id, nom, ouvert FROM folders WHERE id=?");
-    $stmt->execute([$folderId]);
-    $folder = $stmt->fetch();
+function generateUUID() {
+    return bin2hex(random_bytes(16));
+}
 
-    if (!$folder) return null;
+function getOrCreateFolderId($folderPath) {
 
-    // Fichiers du dossier
-    $stmt = $pdo->prepare("SELECT id, nom, contenu FROM files WHERE parent=?");
-    $stmt->execute([$folderId]);
-    $files = $stmt->fetchAll();
+    $metaFile = $folderPath . '/.meta';
 
-    foreach ($files as &$file) {
-        $file['idParent'] = (int)$folder['id'];
-    }
-
-    // Sous-dossiers
-    $stmt = $pdo->prepare("SELECT id FROM folders WHERE parent=?");
-    $stmt->execute([$folderId]);
-    $children = $stmt->fetchAll();
-
-    $folders = [];
-    foreach ($children as $child) {
-        $childTree = buildTree($child['id'], $pdo);
-        if ($childTree) {
-            $folders[] = $childTree;
+    if (file_exists($metaFile)) {
+        $data = json_decode(file_get_contents($metaFile), true);
+        if (isset($data['id'])) {
+            return $data['id'];
         }
     }
 
-    return [
-        "id" => (int)$folder['id'],
-        "nom" => $folder['nom'],
-        "ouvert" => (int)$folder['ouvert'],
-        "files" => $files,
-        "folders" => $folders
+    $id = generateUUID();
+    file_put_contents($metaFile, json_encode(["id" => $id]));
+    return $id;
+}
+
+function getOrCreateFileId($filePath) {
+
+    $metaFile = $filePath . '.meta';
+
+    if (file_exists($metaFile)) {
+        $data = json_decode(file_get_contents($metaFile), true);
+        if (isset($data['id'])) {
+            return $data['id'];
+        }
+    }
+
+    $id = generateUUID();
+    file_put_contents($metaFile, json_encode(["id" => $id]));
+    return $id;
+}
+
+function buildTree($path) {
+
+    if (!is_dir($path)) return null;
+
+    $folderId = getOrCreateFolderId($path);
+
+    $result = [
+        "id" => $folderId,
+        "nom" => basename($path),
+        "ouvert" => 0,
+        "files" => [],
+        "folders" => []
     ];
+
+    $items = scandir($path);
+
+    foreach ($items as $item) {
+
+        if ($item === '.' || $item === '..') continue;
+
+        // Ignorer les fichiers meta internes
+        if ($item === '.meta') continue;
+
+        $fullPath = $path . DIRECTORY_SEPARATOR . $item;
+
+        if (is_dir($fullPath)) {
+
+            $childTree = buildTree($fullPath);
+            if ($childTree) {
+                $result['folders'][] = $childTree;
+            }
+
+        } else {
+
+            // Ignorer les .meta des fichiers
+            if (str_ends_with($item, '.meta')) continue;
+
+            $fileId = getOrCreateFileId($fullPath);
+
+            $result['files'][] = [
+                "id" => $fileId,
+                "nom" => $item
+            ];
+        }
+    }
+
+    return $result;
 }
 
 $userId = $_GET['user_id'] ?? 0;
@@ -50,17 +96,18 @@ if (!$userId) {
     exit;
 }
 
-// Récupération du dossier racine utilisateur
-$stmt = $pdo->prepare("SELECT dossier FROM users WHERE id=?");
-$stmt->execute([$userId]);
-$user = $stmt->fetch();
+$userId = intval($userId);
 
-if (!$user) {
+$userRoot = SANDBOX_ROOT . "/user_" . $userId;
+
+if (!is_dir($userRoot)) {
     echo json_encode(["success"=>false,"error"=>"Utilisateur introuvable"]);
     exit;
 }
 
-// Construction arbre
-$tree = buildTree($user['dossier'], $pdo);
+// Créer .meta pour racine si absent
+getOrCreateFolderId($userRoot);
+
+$tree = buildTree($userRoot);
 
 echo json_encode($tree, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);

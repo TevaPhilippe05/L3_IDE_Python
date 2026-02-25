@@ -19,12 +19,23 @@ export const sidebarWidth = ref(140) // largeur de la sideBar
 export const isResizing = ref(false) // indique si la largeur de la sideBar est en train d'être modifiée
 
 // fait apparaître l'input pour renommer un dossier/fichier
-export const createInputRenameElement = async(input,inputVisible,menuOpenId,name) => {
-    inputVisible.value = true // affiche l'input
-    menuOpenId.value = null // retire le menu de l'élément
-    await nextTick()
-    input.value.value=name // ajoute le nom de l'élément dans l'input
-    input.value.focus() // met le curseur directement dans l'input
+export const createInputRenameElement = async (input, inputVisible, menuOpenId, name) => {
+  inputVisible.value = true;  // affiche l'input
+  menuOpenId.value = null;     // retire le menu de l'élément
+  await nextTick();
+
+  input.value.value = name;    // ajoute le nom de l'élément dans l'input
+
+  const indexExtension = name.lastIndexOf('.');   // Cherche l'extension du nom du fichier
+  
+  if (indexExtension === -1) { // S'il n'y a pas d'extension, on place le curseur à la fin
+    input.value.selectionStart = input.value.selectionEnd = name.length;
+  } else { // Sinon on sélectionne tout avant le '.' de l'extension
+    input.value.selectionStart = 0;
+    input.value.selectionEnd = indexExtension;
+  }
+
+  input.value.focus(); // met le focus
 }
 
 // fait apparaître l'input pour saisir le nom du nouveau dossier/fichier

@@ -135,7 +135,7 @@ const props = defineProps({
   repertoire: Object,
   repertoireParent: Object,
   isRacine: Boolean,
-  idParent: Number,
+  idParent: String,
 });
 
 const { repertoire, repertoireParent, isRacine, idParent } = props;

@@ -12,7 +12,7 @@
     ref="tabFileRef"
 >
     <span class="contenuTabFile">
-        {{ fileName +".py"}}
+        {{ fileName }}
     </span>
     <button @click.stop="closeFile(file.id)">
         <img src="/rss/close_icone.png" />
@@ -23,7 +23,7 @@
 
 <script setup>
 import { ref, computed } from "vue";
-import { getFile, moveOpenFile, openFile, closeFile, idFileActive, isFileOpen, insertBeforeFile  } from "../utils/editorUtils";
+import { moveOpenFile, openFile, closeFile, idFileActive, isFileOpen, insertBeforeFile  } from "../utils/editorUtils";
 import { onDragStart, typeTab, typeFile } from "../utils/folderUtils";
 
 const { file } = defineProps({
@@ -32,14 +32,7 @@ const { file } = defineProps({
 
 const tabFileRef = ref(null)
 
-const fileName = computed(() => {
-    const filetmp = getFile(file.id)
-    if(filetmp != null){
-        return filetmp.nom
-    }else{
-        return ""
-    }
-})
+const fileName = computed(() => file.nom ?? "");
 
 const onDragOver = (event) => {
   event.preventDefault(); // Obligatoire pour autoriser le drop

@@ -1,9 +1,12 @@
 const API = import.meta.env.VITE_API_URL;
 
+import { ref } from "vue";
+export const user_id = ref(1)
+
 // Renvoie l'arbre complet d’un utilisateur
-export async function getTree(userId) {
+export async function getTree() {
   const res = await fetch(
-    `${API}/tree.php?user_id=${userId}&ts=${Date.now()}`,
+    `${API}/tree.php?user_id=${user_id.value}&ts=${Date.now()}`,
     { method: "GET" }
   );
 
@@ -14,14 +17,6 @@ export async function getTree(userId) {
   return await res.json();
 }
 
-// Renvoie les dossiers
-// export async function getFolders() {
-//   // const res = await fetch(`${API}/folders.php`, { method: "GET" });
-//   const res = await fetch(`${API}/folders.php?ts=${Date.now()}`, { method: "GET" });
-//   if (!res.ok) throw new Error(`Erreur lors du chargement des dossiers : ${res.status}`);
-//   return await res.json();
-// }
-
 // Ajoute un dossier
 export async function addFolder(nom, parent = null) {
   try {
@@ -30,7 +25,7 @@ export async function addFolder(nom, parent = null) {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ nom, parent })
+      body: JSON.stringify({ user_id, nom, parent })
     });
 
     if (!res.ok) throw new Error(`Erreur : ${res.status}`);
@@ -43,14 +38,15 @@ export async function addFolder(nom, parent = null) {
 }
 
 // Ajoute un fichier
-export async function addFile(nom, parent = null) {
+export async function addFile(nomTmp, parent = null) {
+  const nom = addExtensionPython(nomTmp)
   try {
     const res = await fetch(`${API}/files.php`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ nom, parent })
+      body: JSON.stringify({ user_id, nom, parent })
     });
 
     if (!res.ok) throw new Error(`Erreur : ${res.status}`);
@@ -70,7 +66,7 @@ export async function deleteFolder(id) {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ id })
+      body: JSON.stringify({ user_id, id })
     });
 
     if (!res.ok) throw new Error(`Erreur : ${res.status}`);
@@ -83,14 +79,14 @@ export async function deleteFolder(id) {
 }
 
 // Supprime un fichier
-export async function deleteFile(id) {
+export async function deleteFile( id) {
   try {
     const res = await fetch(`${API}/files.php`, {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ id })
+      body: JSON.stringify({ user_id, id })
     });
 
     if (!res.ok) throw new Error(`Erreur : ${res.status}`);
@@ -103,14 +99,14 @@ export async function deleteFile(id) {
 }
 
 // Déplacer un fichier
-export async function modifyFile(id, nom,contenu,parent){
+export async function modifyFile( id, nom,contenu,parent){
     try {
     const res = await fetch(`${API}/files.php`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ id, nom, contenu, parent })
+      body: JSON.stringify({ user_id, id, nom, contenu, parent })
     });
 
     if (!res.ok) throw new Error(`Erreur : ${res.status}`);
@@ -122,16 +118,15 @@ export async function modifyFile(id, nom,contenu,parent){
   }
 }
 
-// Déplacer un dossier
+// Modifier un dossier
 export async function modifyFolder(id, nom,parent){
-  const ouvert = 0
     try {
     const res = await fetch(`${API}/folders.php`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ id, nom, parent, ouvert })
+      body: JSON.stringify({ user_id, id, nom, parent })
     });
 
     if (!res.ok) throw new Error(`Erreur : ${res.status}`);
@@ -140,5 +135,45 @@ export async function modifyFolder(id, nom,parent){
     return data;
   } catch (err) {
     console.error("Erreur deleteFolder :", err);
+  }
+}
+
+// Renvoie un fichier
+export async function getFile(fileId) {
+
+  const res = await fetch(
+    `${API}/files.php?user_id=${user_id.value}&id=${fileId}&ts=${Date.now()}`,
+    { method: "GET" }
+  );
+
+  if (!res.ok) throw new Error(`Erreur : ${res.status}`);
+  
+
+  const data = await res.json();
+
+  if (!data.success) {
+    throw new Error(`Erreur serveur : ${data.error}`);
+  }
+
+  return data;
+}
+
+
+// ---------------------------------------------
+// -------------- Fonction utiles --------------
+// ---------------------------------------------
+
+
+// vérifie si un nom de fichier a une extension
+function hasExtension(fileName) {
+  return fileName.includes('.') && fileName.lastIndexOf('.') !== 0;
+}
+
+// Ajoute l'extension
+function addExtensionPython(fileName) {
+  if(!hasExtension(fileName)){
+    return fileName + ".py"
+  }else{
+    return fileName
   }
 }

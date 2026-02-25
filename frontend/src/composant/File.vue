@@ -9,7 +9,7 @@
     @dragstart="onDragStart($event, file, repertoireParent,typeFile)"
     :style="{ pointerEvents: isResizing ? 'none' : 'auto' }"
 > 
-    {{ file.nom + ".py"}}
+    {{ file.nom }}
 
 </li>
 <!-- Champ pour entrer le nom du nouveau fichier-->

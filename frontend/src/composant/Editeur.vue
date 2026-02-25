@@ -58,7 +58,8 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
-import * as monaco from "monaco-editor";
+// import * as monaco from "monaco-editor";
+import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js';
 import { setupTheme  } from '../utils/theme.js';
 import { getNameFileActive, initEditorUtils, moveOpenFile, saveFile, openFile, isModifiedRef, getCodeActif, listOpenFiles, isFileOpen } from '../utils/editorUtils.js';
 import { typeFile, typeTab } from "../utils/folderUtils.js";
@@ -234,18 +235,27 @@ const convertiEnHtml = (text) => {
 // -------------- STOPPER / LANCER LE CODE ------------------ 
 
 // Pour le bouton run
-const run = () => {
+const run = async () => {
 
   if (!pyodideReady.value) {
     return;
   }
 
-  const nameFile = getNameFileActive()
-  addLog("[Running] "+nameFile+".py"+"\n\n", "running");
+
+  const nameFile = await getNameFileActive() // récupère le nom du fichier
+
+  const indexExtension = nameFile.lastIndexOf('.');   // Cherche l'extension du nom du fichier
+  const extension = nameFile.slice(indexExtension); // inclut le point
+
+  if(indexExtension != -1 && extension != ".py"){
+    return
+  }
+
+  addLog("[Running] "+nameFile+"\n\n", "running");
 
   isRunning.value = true;
   const code = editor.getValue();
-  worker.postMessage({ code });
+  worker.postMessage({ code, nameFile });
 }
 
 // Pour stopper le code
@@ -311,10 +321,6 @@ const onDragOver = (event) => {
   isDragOverEditorTab.value = true;// Ajoute une classe 
 };
 
-// const onDragLeave = (event) => {
-//   isDragOverEditorTab.value = false; // retire la classe 
-// };
-
 const handleDragEnd = () => {
   isDragOverEditorTab.value = false
 }
@@ -348,7 +354,7 @@ onMounted(async () => {
 
   setupTheme();
 
-  const texteCode = getCodeActif();
+  const texteCode = await getCodeActif();
 
   editor = monaco.editor.create(editorContainer.value, {
     value: texteCode,

@@ -1,5 +1,6 @@
 import { ref, reactive } from "vue"
-import { getTree, modifyFile } from "./getData";
+import { getFile, getTree, modifyFile } from "./getData";
+
 
 // Pour l'éditeur
 let editorInstance = null;
@@ -107,10 +108,9 @@ export const saveFile = async (idFile = idFileActive.value) =>  {
 
   isModifiedRef.value = false;
   if(idFile != null){ // un fichier est ouvert => on le sauvegarde
-    const file = getFile(idFile)
+    const file = await getFile(idFile)
     const newCode = editorInstance.getValue()
     await modifyFile(file.id,file.nom,newCode,file.idParent)
-    await refreshRacine()
   }
 }
 
@@ -138,11 +138,12 @@ export const stoperCode = () => {
 }
 
 // renvoie le code du fichier ouvert
-export const getCodeActif = () => {
-  if(idFileActive.value == null) return codeDefault
+export const getCodeActif = async () => {
+  if (idFileActive.value == null) return codeDefault;
 
-  return getFile(idFileActive.value).contenu
-}
+  const file = await getFile(idFileActive.value);
+  return file.contenu;
+};
 
 
 // renvoie vrai si un répertoire est un descendant d'un autre répertoire
@@ -175,11 +176,6 @@ export const isFileOpen = (idFile) => {
   return false
 }
 
-// renvoie le nom du fichier actif
-export const getNameFileActive = () => {
-  return getFile(idFileActive.value).nom
-}
-
 // ---------- Fonctions utiles --------------
 
 // Fonction pour changer le code dans l'éditeur
@@ -191,8 +187,8 @@ const deleteFileListFilesOpen = (idFileDelete) => {
   )
 }
 
-const setCodeEditor = (idFile) => {
-  const freshFile = getFile(idFile)
+const setCodeEditor = async (idFile) => {
+  const freshFile = await getFile(idFile)
   if (editorInstance) {
     editorInstance.setValue(freshFile.contenu);
     idFileActive.value = idFile
@@ -223,16 +219,12 @@ export let racine = reactive({
 });
 
 // Met à jour la racine avec les données de la db
-getTree(1).then(tree => {
+getTree().then(tree => {
   fermerTousLesDossiers(tree)
   tree.ouvert = true
   Object.assign(racine, tree)
 }).catch(err => console.error(err));
 
-// Fonction pour trouver un fichier par id
-export function getFile(id) {
-    return getFileAux(racine, id)
-}
 
 function fermerTousLesDossiers(dossier) {
   if (!dossier) return;
@@ -249,7 +241,7 @@ export const refreshRacine = async () => {
   try {
     saveOpenState(racine);
 
-    const tree = await getTree(1);
+    const tree = await getTree();
 
     updateFolders(racine, tree);
 
@@ -327,16 +319,12 @@ function restoreOpenState(folder) {
   folder.folders?.forEach(restoreOpenState);
 }
 
-// Fonction pour trouver un fichier par id
-function getFileAux(repertoire, id) {
-    for (const fichier of repertoire.files) {
-        if (fichier.id === id) return fichier;
-    }
-
-    for (const sous of repertoire.folders) {
-        const trouve = getFileAux(sous, id);
-        if (trouve) return trouve;
-    }
-
-    return null; // si non trouvé
+// Renvoie le nom du fichier actif
+export const getNameFileActive = async () =>{
+  if(idFileActive.value != null){
+    const res = await getFile(idFileActive.value)
+    return res.nom 
+  }else{
+    return ""
+  }
 }
