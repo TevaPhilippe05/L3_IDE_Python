@@ -142,8 +142,10 @@ function executeWorker(){
 }
 
 
-
+// ---------------------------------------------
 // ---------------- CONSOLE --------------------
+// ---------------------------------------------
+
 
  // Ajoute un message dans la console
 const addLog = (texte, type = "output") => {
@@ -171,7 +173,15 @@ const videConsole = () => {
 
 }
 
+
+
+
+
+
+// --------------------------------------------------------------
 // --------------- TRAITEMENT TEXTE POUR CONSOLE ----------------
+// --------------------------------------------------------------
+
 
 const afficheErreurBasique = (errorData) => {
   let resultatErreur = filtrerErreur(errorData)
@@ -232,7 +242,14 @@ const convertiEnHtml = (text) => {
     .replace(/\n/g, "<br>");  // transforme les sauts de ligne en <br>
 }
 
-// -------------- STOPPER / LANCER LE CODE ------------------ 
+
+
+
+
+
+// ----------------------------------------------------------
+// -------------- STOPPER / LANCER LE CODE ------------------
+// ---------------------------------------------------------- 
 
 // Pour le bouton run
 const run = async () => {
@@ -246,15 +263,16 @@ const run = async () => {
   let pathFile = "" // Arrangement temporaire en attende de la réponse de la cliente
   let extension = ""
   let indexExtension = -1
+  let nameFile = ""
   if(fileActive != null){
-    const nameFile = fileActive.nom // récupère le nom du fichier
+    nameFile = fileActive.nom // récupère le nom du fichier
     pathFile = fileActive.path // récupère le chemin du fichier
     const indexExtension = nameFile.lastIndexOf('.');   // Cherche l'extension du nom du fichier
     extension = nameFile.slice(indexExtension); // inclut le point
   }
   
 
-  if(indexExtension != -1 && extension != ".py"){
+  if(nameFile != "" && indexExtension === -1 && extension != ".py"){
     return
   }
 
@@ -290,7 +308,13 @@ const stopCodeQuitter = () => {
   }
 }
 
-/*  ------------------ SAUVEGARDE -----------------------*/
+
+
+
+// ------------------------------------------------------
+//  ------------------ SAUVEGARDE -----------------------
+// ------------------------------------------------------
+
 
 /* Pour la SAUVEGARDE automatique */
 
@@ -321,7 +345,14 @@ const keyboardShortcut = (e) => {
   }
 }
 
-// ----------------- Pour editorTab --------------------------- 
+
+
+
+// ------------------------------------------------------------
+// ----------------- Pour editorTab ---------------------------
+// ------------------------------------------------------------
+
+
 
 const onDragOver = (event) => {
   event.preventDefault(); // Obligatoire pour autoriser le drop
@@ -353,7 +384,13 @@ const onDrop = (event) => {
 };
 
 
-/* -------- onMounted ------------ onBeforeUnmount ---------- */
+
+
+
+// ----------------------------------------------------------------
+// ------------ onMounted ------------ onBeforeUnmount ------------
+// ----------------------------------------------------------------
+
 
 onMounted(async () => {
 
