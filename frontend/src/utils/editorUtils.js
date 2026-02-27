@@ -39,7 +39,7 @@ export function initEditorUtils({ editor, isRunning, model, savedVersionId }) {
 
 // Ouvre un fichier
 export const openFile = async (file) => {
-  if(idFileActive.value != file.id){ // Si le fichier n'est pas déjà actif
+  if(idFileActive.value != file.id && file.id != null){ // Si le fichier n'est pas déjà actif
 
     await saveFile(); // On sauvegarde le fichier actif avant de le fermer
     await setCodeEditor(file.id) // ouvre le fichier dans l'éditeur
@@ -65,7 +65,7 @@ export const closeFile = async (idFile) => {
   const active = idFileActive.value === idFile
   if(active){ // Si le fichier qu'on veut fermer est actif
     if(listOpenFiles.value.length > 0){ // Soit on ouvre le dernier fichier ouvert
-       openFile(listOpenFiles.value[listOpenFiles.value.length - 1])
+       await openFile(listOpenFiles.value[listOpenFiles.value.length - 1])
     }else{ // Soit on ouvre le code par défaut
       idFileActive.value = null 
       editorInstance.setValue(codeDefault)

@@ -61,17 +61,28 @@ export const renameElement = async (type,input,inputVisible,element,idParent) =>
 // supprime un élément
 export const deleteElement = async () => {
     if(typePotentialDeleteElement.value === typeFolder){ // Supprime le dossier si c'est un dossier
+        await closeFileDelete(potentialDeleteElement.value)
         await deleteFolder(potentialDeleteElement.value.id)
     }else if(typePotentialDeleteElement.value === typeFile){ // Supprime le fichier si c'est un fichier
         await deleteFile(potentialDeleteElement.value.id)
     }
     await refreshRacine()
     if(isFileOpen(potentialDeleteElement.value.id)){ // Si le fichier est ouvert, on le ferme
-        closeFile(potentialDeleteElement.value.id)
+        await closeFile(potentialDeleteElement.value.id)
     }
     closePopupDeleteElement() // On ferme la popup de suppression
 }
 
+const closeFileDelete = async (folder) => {
+    const files = folder['files']
+    for(const file of files){
+        await closeFile(file.id)
+    }
+    const sousFolders = folder['folders']
+    for (const sousFolder of sousFolders){
+        await closeFileDelete(sousFolder)
+    }
+}
 
 
 
