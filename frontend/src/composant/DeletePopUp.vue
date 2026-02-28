@@ -3,7 +3,7 @@
 <Teleport to="body">
 
 
-    <div v-if="isOpen" class="overlay" @click="closePopupDeleteElement"> <!-- Fond noir -->
+    <div v-if="popUpDeleteisOpen" class="overlay" @click="closePopupDeleteElement"> <!-- Fond noir -->
       <div class="popup" @click.stop> <!-- popup -->
 
         <div class="headerPopup">
@@ -15,7 +15,12 @@
 
         <div class="contenuPopup">
             <img src="/rss/info_blue_icone.png"/>
-            <p>Êtes-vous sûr(e) de vouloir supprimer '{{ potentialDeleteElement.nom }}' ?</p>
+            <div class="textePopupDelete">
+                <p>Êtes-vous sûr(e) de vouloir supprimer '{{ potentialDeleteElement.nom }}' ?</p>
+                <p v-if="typePotentialDeleteElement === typeFolder && totalElements>=1">
+                    Ce dossier contient {{ totalElements }} {{  isElementPluriel }}.
+                </p>
+            </div>
         </div>
         
         <div class="footerPopup">
@@ -32,14 +37,36 @@
 </template>
 
 <script setup>
-import { onMounted,onBeforeUnmount } from "vue";
-import { isOpen, deleteElement, closePopupDeleteElement, potentialDeleteElement } from '../utils/folderUtils'
+import { onMounted,onBeforeUnmount, computed } from "vue";
+import { popUpDeleteisOpen, deleteElement, closePopupDeleteElement, potentialDeleteElement, typePotentialDeleteElement, typeFolder } from '../utils/folderUtils'
+
+const totalElements = computed(() => {
+  if (!potentialDeleteElement.value) return 0
+  return nbElementFolder(potentialDeleteElement.value)
+})
+
+const isElementPluriel = computed(() => {
+  if (!potentialDeleteElement.value || totalElements.value === 0) return ""
+  return totalElements.value > 1 ? "éléments" : "élément"
+})
+
+const nbElementFolder = (folders) => {
+
+     if (!folders) return 0
+
+    let i = folders.files.length
+    for(const folder of folders.folders){
+        i++
+        i = i + nbElementFolder(folder)
+    }
+    return i
+}
 
 //  surveille les touches claviers
 function keyboardShortcut(e) {
 
   //pour supprimer le fichier
-  if ( e.key === "Enter" && isOpen.value) {
+  if ( e.key === "Enter" && popUpDeleteisOpen.value) {
     e.preventDefault()
     deleteElement()
   }
@@ -118,9 +145,6 @@ onBeforeUnmount(() => {
     align-items: center;
     gap: 7px;
     margin : 10px;
-}
-
-.contenuPopup {
     font-size: 20 px;
 }
 

@@ -24,15 +24,15 @@
     <button 
       :style="{ visibility: showButton ? 'visible' : 'hidden' }" 
       class="icone_button" 
-      :disabled="!isModifiedRef"
+      :disabled="!isModifiedRef && idFileActive != null"
       @click="saveFile()">
-       <img :src="isModifiedRef ? '/rss/save_black_icone.png' : '/rss/save_gray_icone.png'"/>
+       <img :src="isModifiedRef || idFileActive === null ? '/rss/save_black_icone.png' : '/rss/save_gray_icone.png'"/>
     </button>
      
       <nav class="nav_centre">
         <RouterLink to="/">Editeur</RouterLink>
         <RouterLink to="/documentation">Documentation</RouterLink>
-        <RouterLink to="/inscription">Gérer mes groupe</RouterLink>
+        <RouterLink to="/inscription">Gérer mes groupes</RouterLink>
       </nav>
         
       <nav class="nav_droite">
@@ -50,7 +50,7 @@
 import { ref, defineProps, defineEmits, computed, watch } from "vue";
 import { useRoute } from 'vue-router';
 import Sidebar from "./Sidebar_repertoire.vue"
-import { saveFile, isModifiedRef } from "../utils/editorUtils";
+import { saveFile, isModifiedRef, idFileActive } from "../utils/editorUtils";
 
 
 const props = defineProps({

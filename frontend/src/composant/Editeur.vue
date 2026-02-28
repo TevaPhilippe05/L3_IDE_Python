@@ -447,9 +447,6 @@ onBeforeUnmount(() => {
   if(isRunning.value){
     stopCodeQuitter();
   }
-  if(isModifiedRef){
-    saveFile();
-  }
 
   window.removeEventListener("keydown", keyboardShortcut)
   window.removeEventListener("dragend", handleDragEnd)

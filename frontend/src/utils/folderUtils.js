@@ -1,6 +1,6 @@
 import { ref, nextTick } from "vue"
-import { isFileOpen, closeFile, adaptModel } from "./editorUtils"
-import { addFolder, addFile, deleteFolder, deleteFile, modifyFolder, modifyFile } from "./getData"
+import { isFileOpen, closeFile, adaptModel, getCodeModele, openFile } from "./editorUtils"
+import { addExtensionPython, addFolder, addFile, deleteFolder, deleteFile, modifyFolder, modifyFile, getFile, addStringBeforeExtension } from "./getData"
 import { refreshRacine } from "./treeUtils"
 
 // Pour le gestionnaire de fichier
@@ -11,14 +11,16 @@ export const typeFolder = "folder"
 export const typeTab = "tab"
 
 // popup Supprimer
-export const isOpen = ref(false)
-export const potentialDeleteElement = ref(null)
-export const typePotentialDeleteElement = ref(null)
+export const popUpDeleteisOpen = ref(false) // popup de suppression ouverte
+export const potentialDeleteElement = ref(null) // Element (file or folder) qu'on veut supprimer
+export const typePotentialDeleteElement = ref(null) // Type de l'élément
 
 // Pour gérer la largeur de la sidebar
 export const sidebarWidth = ref(140) // largeur de la sideBar
 export const isResizing = ref(false) // indique si la largeur de la sideBar est en train d'être modifiée
 
+// Pour enregistrer sous
+export const popUpSaveAsIsOpen = ref(false) // popup de suppression ouverte
 
 
 
@@ -81,6 +83,33 @@ const closeFileDelete = async (folder) => {
     const sousFolders = folder['folders']
     for (const sousFolder of sousFolders){
         await closeFileDelete(sousFolder)
+    }
+}
+
+// Enregistre sous un fichier
+export const saveAsFile = async (nameFile) => {
+    closePopupSaveAsFile() // on ferme la popup qui enregistre sous
+
+    let nameFileExtenions = addExtensionPython(nameFile) // Si pas d'extension, ajoute ".py"
+    const codeFile = await  getCodeModele(); // récupère le code du fichier
+
+    let res = null // indique le résultat de la création de fichier
+    let i = 0
+    do{
+        if(i>0){
+            nameFileExtenions = addStringBeforeExtension(nameFile,"("+i+")")
+        }
+        res = await addFile(nameFileExtenions) // Crée le fichier
+        i++
+    }while(!res.success && i<=20)
+
+    if(res.success){ // seulement si l'ajout est un succès
+        if(codeFile!=""){
+            await modifyFile(res.id,nameFileExtenions,codeFile,null) // Ajoute le code dans le fichier        
+        }
+        await refreshRacine() // met à jour la racine
+        const file = await getFile(res.id) // récupère le fichier créé
+        openFile(file) // ouvre le fichier dans l'éditeur
     }
 }
 
@@ -169,7 +198,7 @@ export const openMenuElement = (event, elemId, menuElemOpenId, x, y, menuCloseId
 
 // Ouvre la popup pour supprimer un élément
 export const openPopupDeleteElement = (menuOpenId,type,element) => {
-   isOpen.value = true // ouvre la popup
+   popUpDeleteisOpen.value = true // ouvre la popup
    menuOpenId.value = null; // ferme le menu de l'élément
    potentialDeleteElement.value = element // récupère l'élément
    typePotentialDeleteElement.value = type // récupère son type
@@ -177,9 +206,27 @@ export const openPopupDeleteElement = (menuOpenId,type,element) => {
 
 // Ferme la popup pour supprimer un élément
 export const closePopupDeleteElement = () => {
-  isOpen.value = false
+  popUpDeleteisOpen.value = false
   potentialDeleteElement.value = null
   typePotentialDeleteElement.value = null
+}
+
+
+
+
+
+// ---------------------------------------------------------------------
+// ------------------ GESTION POPUP ENREGISTRER SOUS -------------------
+// ---------------------------------------------------------------------
+
+// Ouvre la popup pour supprimer un élément
+export const openPopupSaveAsFile = () => {
+   popUpSaveAsIsOpen.value = true // ouvre la popup
+}
+
+// Ferme la popup pour supprimer un élément
+export const closePopupSaveAsFile = () => {
+  popUpSaveAsIsOpen.value = false // ferme la popup
 }
 
 

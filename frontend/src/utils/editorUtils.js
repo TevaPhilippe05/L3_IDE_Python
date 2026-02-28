@@ -1,6 +1,7 @@
 import { ref } from "vue"
 import { getFile, modifyFile } from "./getData";
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js';
+import { openPopupSaveAsFile } from "./folderUtils";
 
 
 // Pour l'éditeur
@@ -41,7 +42,9 @@ export function initEditorUtils({ editor, isRunning, model, savedVersionId }) {
 export const openFile = async (file) => {
   if(idFileActive.value != file.id && file.id != null){ // Si le fichier n'est pas déjà actif
 
-    await saveFile(); // On sauvegarde le fichier actif avant de le fermer
+    if(idFileActive.value!=null){
+          await saveFile(); // On sauvegarde le fichier actif avant de le fermer
+    }
     await setCodeEditor(file.id) // ouvre le fichier dans l'éditeur
     
     // réinitialise le numéro de version du code sauvegardé
@@ -59,7 +62,9 @@ export const openFile = async (file) => {
 
 // Ferme un fichier
 export const closeFile = async (idFile) => {
-  await saveFile(idFile) // on sauvegarde le fichier avant de le fermer
+  if(idFile != null){
+      await saveFile(idFile) // on sauvegarde le fichier avant de le fermer
+  }
   deleteFileListFilesOpen(idFile) // on le retire de la liste des fichiers ouverts
 
   const active = idFileActive.value === idFile
@@ -193,6 +198,10 @@ export const getCodeActif = async () => {
   return file.contenu;
 };
 
+export const getCodeModele = async (model = modelInstance) => {
+  return model.getValue()
+}
+
 // renvoie l'index d'un fichier dans la liste des fichiers ouverts
 const indexListFileOf = (file) => {
   for(let i in listOpenFiles.value){
@@ -217,17 +226,20 @@ const deleteFileListFilesOpen = (idFileDelete) => {
 
 // Sauvegarde le code (par défaut, on sauvegarde le fichier actif)
 export const saveFile = async (idFile = idFileActive.value) =>  {
-  if(!isModifiedRef.value){
-    return
-  }
 
   if(idFile != null){ // un fichier est ouvert => on le sauvegarde
+
+     if(!isModifiedRef.value){ // Si pas de modification, on ne fait rien
+      return
+    }
+
     const file = await getFile(idFile)
     const newCode = editorInstance.getValue()
-    await modifyFile(file.id,file.nom,newCode,file.idParent)
-    // await refreshRacine()
-    isModifiedRef.value = false;
-    savedVersionIdInstance = modelInstance.getAlternativeVersionId();
+    await modifyFile(file.id,file.nom,newCode,file.idParent) // Modifie le fichier dans le serveur
+    isModifiedRef.value = false; // Remet à false la variabel indiquant si le fichier actif a été modifié
+    savedVersionIdInstance = modelInstance.getAlternativeVersionId(); // Mets à jour la dernière version de sauvegarde
+  }else{
+    openPopupSaveAsFile() // Ouvre la popup pour enregistrer sous le fichier
   }
 }
 

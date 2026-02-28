@@ -74,6 +74,7 @@
 </div>
 
 <PopupDelete/>
+<PopupSaveAs/>
 
 </template>
 
@@ -85,6 +86,7 @@ import { racine, refreshRacine } from "../utils/treeUtils"
 import { typeFile, typeFolder, isResizing, sidebarWidth, createNewElementRacine, createElement } from "../utils/folderUtils";
 import { modifyFile, modifyFolder } from "../utils/getData";
 import PopupDelete from "./DeletePopUp.vue"
+import PopupSaveAs from "./SaveAsPopUp.vue"
 
 const props = defineProps({
   menuFileOpen: Boolean

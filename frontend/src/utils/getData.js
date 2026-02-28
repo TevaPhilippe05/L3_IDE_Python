@@ -193,15 +193,29 @@ export async function getFile(fileId) {
 
 
 // vérifie si un nom de fichier a une extension
-function hasExtension(fileName) {
+const hasExtension = (fileName) => {
   return fileName.includes('.') && fileName.lastIndexOf('.') !== 0;
 }
 
 // Ajoute l'extension
-function addExtensionPython(fileName) {
+export const addExtensionPython = (fileName)=>  {
   if(!hasExtension(fileName)){
     return fileName + ".py"
   }else{
     return fileName
+  }
+}
+
+
+// Ajoute 'txt' dans un nom de fichier juste avant l'extension
+export const addStringBeforeExtension = (fileName,txt) => {
+  if(hasExtension(fileName)){
+    const indexExtension = fileName.lastIndexOf('.')
+    const namePart = fileName.slice(0, indexExtension)
+    const extPart = fileName.slice(indexExtension) // inclut le '.'
+    return namePart + txt + extPart
+  }else{
+    const fileNameModified = fileName + txt
+    return addExtensionPython(fileNameModified)
   }
 }
