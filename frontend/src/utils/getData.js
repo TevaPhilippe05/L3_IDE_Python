@@ -1,7 +1,9 @@
 const API = import.meta.env.VITE_API_URL;
 
-import { ref } from "vue";
-export const user_id = ref(1)
+import { ref, computed } from "vue";
+import { currentUser } from "./auth"
+export const user_id = computed(() => currentUser.value?.id ?? null)
+//export const user_id = ref(1)
 
 // --------------------------------------------
 // ------------------- TREE -------------------
@@ -38,7 +40,7 @@ export async function addFolder(nom, parent = null) {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ user_id, nom, parent })
+      body: JSON.stringify({ user_id: user_id.value, nom, parent })
     });
 
     if (!res.ok) throw new Error(`Erreur : ${res.status}`);
@@ -58,7 +60,7 @@ export async function deleteFolder(id) {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ user_id, id })
+      body: JSON.stringify({ user_id: user_id.value, id })
     });
 
     if (!res.ok) throw new Error(`Erreur : ${res.status}`);
@@ -78,7 +80,7 @@ export async function modifyFolder(id, nom,parent){
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ user_id, id, nom, parent })
+      body: JSON.stringify({ user_id: user_id.value, id, nom, parent })
     });
 
     if (!res.ok) throw new Error(`Erreur : ${res.status}`);
@@ -109,7 +111,7 @@ export async function addFile(nomTmp, parent = null) {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ user_id, nom, parent })
+      body: JSON.stringify({ user_id: user_id.value, nom, parent })
     });
 
     if (!res.ok) throw new Error(`Erreur : ${res.status}`);
@@ -130,7 +132,7 @@ export async function deleteFile( id) {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ user_id, id })
+      body: JSON.stringify({ user_id: user_id.value, id })
     });
 
     if (!res.ok) throw new Error(`Erreur : ${res.status}`);
@@ -150,7 +152,7 @@ export async function modifyFile( id, nom,contenu,parent){
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ user_id, id, nom, contenu, parent })
+      body: JSON.stringify({ user_id: user_id.value, id, nom, contenu, parent })
     });
 
     if (!res.ok) throw new Error(`Erreur : ${res.status}`);

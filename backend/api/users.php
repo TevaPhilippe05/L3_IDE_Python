@@ -26,10 +26,17 @@ switch($method){
 
     // Lister tous les utilisateurs
     case 'GET':
-        $stmt = $pdo->query("SELECT u.*, f.nom AS dossier_nom 
-                             FROM users u 
-                             LEFT JOIN folders f ON u.dossier = f.id");
-        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+        if (isset($_GET['nom'])) {
+            $stmt = $pdo->prepare("SELECT id, nom, enseignant FROM users WHERE nom = ?");
+            $stmt->execute([$_GET['nom']]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
+            echo json_encode($user ?: ["success" => false, "error" => "Utilisateur introuvable"]);
+        } else {
+            $stmt = $pdo->query("SELECT u.*, f.nom AS dossier_nom 
+                                FROM users u 
+                                LEFT JOIN folders f ON u.dossier = f.id");
+            echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+        }
         break;
 
     // Ajouter un utilisateur avec création automatique de dossier

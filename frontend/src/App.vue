@@ -1,24 +1,30 @@
 <template>
   <div id="app">
-    <Header 
-      :menuFileOpen="menuFileOpen" 
-      @menu_sidebar="menuFileOpen = $event" >
-      </Header>
-
-
-    <div 
-      :class="['main_content', { shifted: menuFileOpen }]" 
-      :style="layoutStyle"  
-    >
-    <RouterView/>
-    </div>
+    <Login v-if="!isLoggedIn"/>
     
+    <template v-else>
+
+      <Header 
+        :menuFileOpen="menuFileOpen" 
+        @menu_sidebar="menuFileOpen = $event" >
+        </Header>
+
+
+      <div 
+        :class="['main_content', { shifted: menuFileOpen }]" 
+        :style="layoutStyle"  
+      >
+      <RouterView/>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup>
 import Header from "./composant/Header.vue"
+import Login from "./composant/Login.vue"
 import { ref, computed } from "vue"
+import { isLoggedIn } from "./utils/auth"
 import { sidebarWidth } from "./utils/folderUtils";
 
 const menuFileOpen = ref(false)

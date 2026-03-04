@@ -37,7 +37,8 @@
         
       <nav class="nav_droite">
         <button>Thème</button>
-        <button>Déconnexion</button>
+        <span>{{ currentUser?.nom }}</span>
+        <button @click="seDeconnecter">Déconnexion</button>
       </nav>
 
     </header>
@@ -49,9 +50,9 @@
 <script setup>
 import { ref, defineProps, defineEmits, computed, watch } from "vue";
 import { useRoute } from 'vue-router';
+import { currentUser, logout } from "../utils/auth"
 import Sidebar from "./Sidebar_repertoire.vue"
 import { saveFile, isModifiedRef, idFileActive } from "../utils/editorUtils";
-
 
 const props = defineProps({
   menuFileOpen: Boolean
@@ -65,6 +66,10 @@ const emit = defineEmits(['menu_sidebar'])
 const actionSidebar = () => {
   menuFileOpen.value = !menuFileOpen.value
   emit('menu_sidebar', menuFileOpen.value)
+}
+
+function seDeconnecter() {
+    logout()
 }
 
 
