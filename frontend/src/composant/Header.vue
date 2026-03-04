@@ -48,7 +48,7 @@
 </template>
 
 <script setup>
-import { ref, defineProps, defineEmits, computed, watch } from "vue";
+import { ref, computed, watch } from "vue";
 import { useRoute } from 'vue-router';
 import { currentUser, logout } from "../utils/auth"
 import Sidebar from "./Sidebar_repertoire.vue"
