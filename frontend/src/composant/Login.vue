@@ -16,9 +16,11 @@
 
 <script setup>
 import { ref } from "vue"
+import { useRouter } from "vue-router"
 import { login } from "../utils/auth"
 
 const API = import.meta.env.VITE_API_URL
+const router = useRouter()
 const nom = ref("")
 const erreur = ref("")
 
@@ -33,6 +35,7 @@ async function seConnecter() {
 
     if (data.id) {
         login(data)
+        router.push('/')
     } else {
         erreur.value = data.error
     }

@@ -32,7 +32,8 @@
       <nav class="nav_centre">
         <RouterLink to="/">Editeur</RouterLink>
         <RouterLink to="/documentation">Documentation</RouterLink>
-        <RouterLink to="/inscription">Gérer mes groupes</RouterLink>
+        <RouterLink v-if="isEnseignant" to="/gestion-groupe">Gestion des groupes</RouterLink>
+        <RouterLink v-else to="/inscription">Inscription aux groupes</RouterLink>
       </nav>
         
       <nav class="nav_droite">
@@ -49,8 +50,8 @@
 
 <script setup>
 import { ref, computed, watch } from "vue";
-import { useRoute } from 'vue-router';
-import { currentUser, logout } from "../utils/auth"
+import { useRoute, useRouter } from 'vue-router';
+import { currentUser, logout, isEnseignant } from "../utils/auth"
 import Sidebar from "./Sidebar_repertoire.vue"
 import { saveFile, isModifiedRef, idFileActive } from "../utils/editorUtils";
 
@@ -70,10 +71,12 @@ const actionSidebar = () => {
 
 function seDeconnecter() {
     logout()
+    router.push('/')
 }
 
 
 const route = useRoute();
+const router = useRouter();
 const showButton = computed(() => route.path === '/'); // Pour cacher ou non les boutons menu du code
 
 // ferme automatiquement la sidebar en quittant editor

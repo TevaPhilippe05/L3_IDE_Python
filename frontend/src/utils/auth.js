@@ -4,6 +4,7 @@ const stored = localStorage.getItem("currentUser")
 export const currentUser = ref(stored ? JSON.parse(stored) : null)
 
 export const isLoggedIn = computed(() => currentUser.value !== null)
+export const isEnseignant = computed(() => currentUser.value?.enseignant === 1)
 
 export function login(user) {
     currentUser.value = user
