@@ -243,6 +243,16 @@ export const saveFile = async (idFile = idFileActive.value) =>  {
   }
 }
 
+// Réinitialise l'éditeur (changement d'utilisateur)
+export const resetEditor = () => {
+  listOpenFiles.value = []
+  idFileActive.value = null
+  isModifiedRef.value = false
+  if (editorInstance) {
+    editorInstance.setValue(codeDefault)
+  }
+}
+
 // Renvoie vrai si le fichier a été modifié depuis la dernière sauvegarde
 export const isModified = () => {
   if(!modelInstance || idFileActive.value==null) { // Si l'id du fichier actif est null, l'état de la modification sera toujours à false

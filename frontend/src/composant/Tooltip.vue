@@ -19,7 +19,7 @@
 </template>
 
 <script setup>
-import { ref, nextTick, defineExpose } from 'vue'
+import { ref, nextTick } from 'vue'
 
 const props = defineProps({
   srcImg: String,
