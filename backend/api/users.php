@@ -3,6 +3,8 @@ header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE");
 header("Access-Control-Allow-Headers: Content-Type");
 
+define('SANDBOX_ROOT', __DIR__ . '/../sandbox');
+
 require "../config/db.php";
 
 $method = $_SERVER['REQUEST_METHOD'];
@@ -30,6 +32,12 @@ switch($method){
             $stmt = $pdo->prepare("SELECT id, nom, enseignant FROM users WHERE nom = ?");
             $stmt->execute([$_GET['nom']]);
             $user = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($user) {
+                $userDir = SANDBOX_ROOT . '/user_' . $user['id'];
+                if (!is_dir($userDir)) {
+                    mkdir($userDir, 0777, true);
+                }
+            }
             echo json_encode($user ?: ["success" => false, "error" => "Utilisateur introuvable"]);
         } else {
             $stmt = $pdo->query("SELECT u.*, f.nom AS dossier_nom 

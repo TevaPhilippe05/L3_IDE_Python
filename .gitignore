@@ -16,6 +16,9 @@ coverage
 
 .env*
 
+backend/sandbox/*
+!backend/sandbox/.gitkeep
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
