@@ -11,7 +11,10 @@
     @dragstart="onDragStart($event, file, null,typeTab)"
     ref="tabFileRef"
 >
-    <span class="contenuTabFile">
+    <span 
+        class="contenuTabFile"
+        :class="{ fileModified : isModifiedFile}"
+    >
         {{ fileName }}
     </span>
     <button @click.stop="closeFile(file.id)">
@@ -23,9 +26,10 @@
 
 <script setup>
 import { ref, computed } from "vue";
-import { moveOpenFile, openFile, closeFile, idFileActive, isFileOpen, insertBeforeFile  } from "../utils/editorUtils";
-import { onDragStart, typeTab, typeFile } from "../utils/folderUtils";
-import { getFileRacine } from "../utils/treeUtils";
+import { openFile, closeFile  } from "../../utils/editorUtils";
+import { onDragStart, typeTab, typeFile } from "../../utils/folderUtils";
+import { getFileRacine } from "../../utils/treeUtils";
+import { idFileActive, getFileInListFileOpen, insertBeforeFile, isFileOpen, moveOpenFile } from "../../utils/listOpenFilesUtils";
 
 const { file } = defineProps({
   file: Object
@@ -33,7 +37,7 @@ const { file } = defineProps({
 
 const tabFileRef = ref(null)
 
-
+// surveille le nom du fichier
 const fileName = computed(() => {
     const filetmp = getFileRacine(file.id)
     if(filetmp != null){
@@ -41,6 +45,12 @@ const fileName = computed(() => {
     }else{
         return ""
     }
+})
+
+// surveille la modification du fichier
+const isModifiedFile = computed(() => {
+  const fileOpen = getFileInListFileOpen(file.id)
+  return fileOpen ? fileOpen.isModified : false
 })
 
 const onDragOver = (event) => {
@@ -82,7 +92,6 @@ const onDrop = (event) => {
     padding : 5px;
     margin : 0;
     border : 1px solid black;
-    border-bottom: 1px solid black;
     border-right: none;
     cursor:pointer;
 }
@@ -95,6 +104,10 @@ const onDrop = (event) => {
 .contenuTabFile{
     white-space: nowrap;
     user-select: none;
+}
+
+.fileModified{
+    font-weight: bold;
 }
 
 .tabFile button {

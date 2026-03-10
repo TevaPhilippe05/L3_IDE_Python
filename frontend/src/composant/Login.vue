@@ -37,7 +37,7 @@ async function seConnecter() {
 
     if (data.id) {
         login(data)
-        resetEditor()
+        await resetEditor()
         await refreshRacine()
         router.push('/')
     } else {

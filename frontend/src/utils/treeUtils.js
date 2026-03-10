@@ -157,20 +157,47 @@ export const isDescendant = (enfantPotentiel,parent) => {
 
 
 // Fonction pour trouver un fichier par id dans la racine initialisé plus haut (réactive)
-export function getFileRacine(id) {
+export const getFileRacine =(id) => {
     return getFileRacineAux(racine, id)
 }
 
 // Fonction pour trouver un fichier par id
-function getFileRacineAux(repertoire, id) {
-    for (const fichier of repertoire.files) {
-        if (fichier.id === id) return fichier;
+const getFileRacineAux = (folderParent, idFile) => {
+  // cherche le fichier dans le dossier courant
+    for (const fichier of folderParent.files) {
+        if (fichier.id === idFile) return fichier;
     }
 
-    for (const sous of repertoire.folders) {
-        const trouve = getFileRacineAux(sous, id);
+    // Cherche le fichier dans ses sous-repertoires
+    for (const sous of folderParent.folders) {
+        const trouve = getFileRacineAux(sous, idFile);
         if (trouve) return trouve;
     }
 
     return null; // si non trouvé
 }
+
+
+// -----------------------------------------------
+// -------------- GET FOLDER RACINE --------------
+// -----------------------------------------------
+
+// Retourne un dossier (et ses sous-éléments) à partir de son id
+export const getFolderRacine = (idFolder) => {
+  return getFolderRacineAux(racine, idFolder)
+}
+
+// trouve le dossier dans racine à partir de son id
+const getFolderRacineAux = (folderParent, idFolder) => {
+  // cherche le dossier dans le dossier courant
+  for(const folder of folderParent.folders) {
+    if(folder.id === idFolder) return folder
+  }
+
+  // cherche le dossier dans les sous-repertoires
+  for(const sous of folderParent.folders) {
+    const trouve = getFileRacineAux(sous, idFolder);
+    if(trouve) return trouve;
+  }
+}
+

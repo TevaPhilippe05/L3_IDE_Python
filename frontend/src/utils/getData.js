@@ -93,6 +93,25 @@ export async function modifyFolder(id, nom,parent){
 }
 
 
+// renvoie un dossier
+export async function getFolder(folderId) {
+  const res = await fetch(
+    `${API}/folders.php?user_id=${user_id.value}&id=${folderId}&ts=${Date.now()}`,
+    { method: "GET" }
+  );
+
+  if (!res.ok) throw new Error(`Erreur : ${res.status}`);
+
+  // Ici, data contient directement l'arborescence du dossier
+  const data = await res.json();
+
+  if (!data || !data.id) {
+    throw new Error("Erreur serveur : dossier introuvable ou réponse invalide");
+  }
+
+  return data; // renvoie le dossier et ses enfants
+}
+
 
 
 

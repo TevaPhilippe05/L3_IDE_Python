@@ -106,17 +106,29 @@
     class="menuRepertoire"
     :style="{top:repY + 'px', left:repX + 'px'}">
         <ul>
-            <li @click.stop="createInputRenameFolder">
-                Renommer
-            </li>
             <li @click.stop="createNewFile">
                 Nouveau fichier
             </li>
             <li @click.stop="createNewFolder">
                 Nouveau dossier
             </li>
+            <li @click.stop="copyElement(repertoire.id,typeFolder)">
+                Copier
+            </li>
+            <li @click.stop="cutElement(repertoire.id,typeFolder)">
+                Couper
+            </li>
+            <li
+                :class="folderStickable ? '' : 'pasteInactive'"
+                @click.stop="folderStickable ? pasteElement(repertoire.id) : ''"
+            >
+                Coller
+            </li>
+              <li @click.stop="createInputRenameFolder">
+                Renommer
+            </li>
             <li @click.stop="openPopupDeleteFolder">
-                Supprimer dossier
+                Supprimer
             </li>
         </ul>
     </div>
@@ -125,10 +137,10 @@
 </template>
 
 <script setup>
-import { isDescendant, refreshRacine } from '../utils/treeUtils.js';
-import { typeFile, typeFolder, isResizing ,openPopupDeleteElement, onDragStart, renameElement, menuFolderOpenId, createElement, menuFileOpenId, createInputRenameElement, openMenuElement, createNewElement } from '../utils/folderUtils.js'
-import { ref, onMounted, onBeforeUnmount } from "vue";
-import { modifyFile, modifyFolder } from '../utils/getData.js';
+import { ref, onMounted, onBeforeUnmount, computed } from "vue";
+import { isDescendant, refreshRacine } from '../../utils/treeUtils.js';
+import { cutElement, copyElement, pasteElement, isElementCopy, typeFile, typeFolder, isResizing ,openPopupDeleteElement, onDragStart, renameElement, menuFolderOpenId, createElement, menuFileOpenId, createInputRenameElement, openMenuElement, createNewElement } from '../../utils/folderUtils.js'
+import { modifyFile, modifyFolder } from '../../utils/getData.js';
 import File from "./File.vue"
 
 const props = defineProps({
@@ -160,6 +172,11 @@ const inputnewFolderVisible = ref(false);
 const inputRenameFolderVisible = ref(false)
 const inputRenameFolder = ref(null)
 
+// Surveille si un fichier peut être collé (a été copié)
+const folderStickable = computed( () => {
+    return isElementCopy.value
+})
+
 // ouvre la popup pour delete le dossier
 const openPopupDeleteFolder = () => {
     openPopupDeleteElement(menuFolderOpenId,typeFolder,repertoire)
@@ -181,7 +198,7 @@ const createNewFile = () => {
     createNewElement(inputNewFile,inputNewFileVisible,repertoire,menuFolderOpenId)
 }
 
-
+// Ouvre le menu du répertoire courant
 const openMenuRepertoire = (event) => {
     openMenuElement(event,repertoire.id,menuFolderOpenId,repX,repY,menuFileOpenId,typeFolder)
 }
@@ -375,6 +392,10 @@ li {
 .repertoireRename{
     display: flex;
     align-items: center;
+}
+
+.pasteInactive{
+    color : rgb(124, 123, 123);
 }
 
 </style>

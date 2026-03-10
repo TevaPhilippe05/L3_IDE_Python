@@ -1,5 +1,5 @@
 <template>
-    <header>
+    <header v-if="!fullScreenActive">
        
       <button  
         :style="{ visibility: showButton ? 'visible' : 'hidden' }" 
@@ -24,9 +24,9 @@
     <button 
       :style="{ visibility: showButton ? 'visible' : 'hidden' }" 
       class="icone_button" 
-      :disabled="!isModifiedRef && idFileActive != null"
+      :disabled="!isModifiedFileActive && idFileActive != null"
       @click="saveFile()">
-       <img :src="isModifiedRef || idFileActive === null ? '/rss/save_black_icone.png' : '/rss/save_gray_icone.png'"/>
+       <img :src="isModifiedFileActive || idFileActive === null ? '/rss/save_black_icone.png' : '/rss/save_gray_icone.png'"/>
     </button>
      
       <nav class="nav_centre">
@@ -37,6 +37,11 @@
       </nav>
         
       <nav class="nav_droite">
+        <Tooltip
+          :srcImg="isAutomaticSaveActive ? '/rss/toggle_on_icone.png' : '/rss/toggle_off_icone.png'"
+          :message="isAutomaticSaveActive ? 'Désactiver la sauvegarde automatique' : 'Activer la sauvegarde automatique'"
+          @click="toggleSaveAutomatic()"
+          />
         <button>Thème</button>
         <span>{{ currentUser?.nom }}</span>
         <button @click="seDeconnecter">Déconnexion</button>
@@ -44,7 +49,10 @@
 
     </header>
 
-    <Sidebar :menuFileOpen="menuFileOpen"/>
+    <Sidebar 
+      v-if="!fullScreenActive"
+      :menuFileOpen="menuFileOpen"
+    />
 
 </template>
 
@@ -52,8 +60,11 @@
 import { ref, computed, watch } from "vue";
 import { useRoute, useRouter } from 'vue-router';
 import { currentUser, logout, isEnseignant } from "../utils/auth"
-import Sidebar from "./Sidebar_repertoire.vue"
-import { saveFile, isModifiedRef, idFileActive } from "../utils/editorUtils";
+import { fullScreenActive, saveFile, isAutomaticSaveActive, toggleSaveAutomatic  } from "../utils/editorUtils";
+import { idFileActive, getFileActive } from "../utils/listOpenFilesUtils";
+import Sidebar from "./layout/Sidebar_repertoire.vue"
+import Tooltip from "./ui/Tooltip.vue";
+
 
 const props = defineProps({
   menuFileOpen: Boolean
@@ -70,6 +81,7 @@ const actionSidebar = () => {
 }
 
 function seDeconnecter() {
+    closeSideBar()
     logout()
     router.push('/')
 }
@@ -84,11 +96,32 @@ watch(
   () => route.path,
   (newPath, oldPath) => {
     if (oldPath === '/' && newPath !== '/') {
-      menuFileOpen.value = false
-      emit('menu_sidebar', false)
+      closeSideBar()
     }
   }
 )
+
+// ferme la sidebar quand le mode "pleine écran est activé"
+watch(
+  fullScreenActive,
+  (isFullScreen) => {
+    if (isFullScreen) {
+      closeSideBar()
+    }
+  }
+)
+
+// ferme la sidebar
+const closeSideBar = () => {
+  menuFileOpen.value = false
+  emit('menu_sidebar', false)
+}
+
+// Surveille si le fichier ouvert actif est modifié ou non
+const isModifiedFileActive = computed(() => {
+  const file = getFileActive()
+  return file ? file.isModified : false
+})
 
 </script>
 

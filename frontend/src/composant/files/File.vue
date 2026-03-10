@@ -32,11 +32,17 @@
     class="menuRepertoire"
     :style="{top:fileY + 'px', left:fileX + 'px'}">
         <ul>
+            <li @click.stop="copyElement(file.id, typeFile)">
+              Copier
+            </li>
             <li @click.stop="createInputRenameFile">
               Renommer
             </li>
+            <li  @click.stop="cutElement(file.id, typeFile)">
+              Couper
+            </li>
             <li @click.stop="openPopupDeleteFile">
-              Supprimer fichier
+              Supprimer
             </li>
         </ul>
     </div>
@@ -46,8 +52,8 @@
 </template>
 
 <script setup>
-import { openFile } from '../utils/editorUtils';
-import { typeFile, isResizing, openPopupDeleteElement, onDragStart, renameElement, menuFolderOpenId, menuFileOpenId, openMenuElement, createInputRenameElement} from '../utils/folderUtils'
+import { openFile } from '../../utils/editorUtils';
+import { cutElement, copyElement, typeFile, isResizing, openPopupDeleteElement, onDragStart, renameElement, menuFolderOpenId, menuFileOpenId, openMenuElement, createInputRenameElement} from '../../utils/folderUtils'
 import { ref, onMounted, onBeforeUnmount } from "vue";
 
 

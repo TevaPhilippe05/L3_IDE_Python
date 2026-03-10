@@ -40,7 +40,7 @@ function getOrCreateFileId($filePath) {
     return $id;
 }
 
-function buildTree($path) {
+function buildTree($path, $userRoot) {
 
     if (!is_dir($path)) return null;
 
@@ -59,29 +59,30 @@ function buildTree($path) {
     foreach ($items as $item) {
 
         if ($item === '.' || $item === '..') continue;
-
-        // Ignorer les fichiers meta internes
-        if ($item === '.meta') continue;
+        if ($item === '.meta') continue; // Ignorer meta des dossiers
 
         $fullPath = $path . DIRECTORY_SEPARATOR . $item;
 
         if (is_dir($fullPath)) {
 
-            $childTree = buildTree($fullPath);
+            $childTree = buildTree($fullPath, $userRoot);
             if ($childTree) {
                 $result['folders'][] = $childTree;
             }
 
         } else {
 
-            // Ignorer les .meta des fichiers
-            if (str_ends_with($item, '.meta')) continue;
+            if (str_ends_with($item, '.meta')) continue; // Ignorer meta fichiers
 
             $fileId = getOrCreateFileId($fullPath);
 
+            // Calculer le chemin relatif à l'utilisateur
+            $relativePath = ltrim(str_replace($userRoot . DIRECTORY_SEPARATOR, '', $fullPath), DIRECTORY_SEPARATOR);
+
             $result['files'][] = [
                 "id" => $fileId,
-                "nom" => $item
+                "nom" => $item,
+                "path" => str_replace(DIRECTORY_SEPARATOR, '/', $relativePath) // toujours avec des /
             ];
         }
     }
@@ -108,6 +109,6 @@ if (!is_dir($userRoot)) {
 // Créer .meta pour racine si absent
 getOrCreateFolderId($userRoot);
 
-$tree = buildTree($userRoot);
+$tree = buildTree($userRoot, $userRoot);
 
 echo json_encode($tree, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);

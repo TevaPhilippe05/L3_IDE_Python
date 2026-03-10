@@ -21,6 +21,12 @@
         ref ="buttonNewFolderRef"
         @click="createNewFolder"
       />
+      <Tooltip
+        v-if="isFolderStickable"
+        :srcImg="'/rss/paste_icone.png'"
+        :message="'Coller'"
+        @click="pasteElement()"
+      />
     </div>
 
     <ul>
@@ -75,18 +81,20 @@
 
 <PopupDelete/>
 <PopupSaveAs/>
+<PopupUnsavedChanges/>
 
 </template>
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed, nextTick } from "vue";
-import Repertoire from './Repertoire.vue';
-import Tooltip from "./Tooltip.vue";
-import { racine, refreshRacine } from "../utils/treeUtils"
-import { typeFile, typeFolder, isResizing, sidebarWidth, createNewElementRacine, createElement } from "../utils/folderUtils";
-import { modifyFile, modifyFolder } from "../utils/getData";
-import PopupDelete from "./DeletePopUp.vue"
-import PopupSaveAs from "./SaveAsPopUp.vue"
+import Repertoire from '../files/Repertoire.vue';
+import Tooltip from "../ui/Tooltip.vue";
+import { racine, refreshRacine } from "../../utils/treeUtils"
+import { pasteElement, isElementCopy, typeFile, typeFolder, isResizing, sidebarWidth, createNewElementRacine, createElement } from "../../utils/folderUtils";
+import { modifyFile, modifyFolder } from "../../utils/getData";
+import PopupDelete from "../popup/DeletePopUp.vue"
+import PopupSaveAs from "../popup/SaveAsPopUp.vue"
+import PopupUnsavedChanges from "../popup/UnsavedChangesPopup.vue"
 
 const props = defineProps({
   menuFileOpen: Boolean
@@ -102,7 +110,10 @@ const inputNewFolder = ref(null);
 const buttonNewFolderRef = ref(null);
 const inputNewFolderVisible = ref(false);
 
-
+// Surveille si un fichier a été copié
+const isFolderStickable = computed( () => {
+  return isElementCopy.value
+})
 
 // Crée l'input pour saisir le nom du fichier à créer
 const createNewFile = () => {

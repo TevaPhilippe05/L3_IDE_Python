@@ -1,33 +1,29 @@
-import { ref } from "vue"
-import { getFile, modifyFile } from "./getData";
-import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js';
-import { openPopupSaveAsFile } from "./folderUtils";
+import { shallowRef, ref, toRaw, nextTick } from "vue"
+import { modifyFile } from "./getData";
+import { openPopupSaveAsFile, verificationSauvegarde } from "./folderUtils";
+import { createModeleFile, isFileOpenInEditor, listOpenFiles, idFileActive, setIsModified, getIsModifiedFileActive } from "./listOpenFilesUtils";
+import { getVersionFileActive, deleteFileListFilesOpen, isFileOpen, getFileInListFileOpen, addEndListOpenFiles, setFileOpen, getSavedVersionFileActive } from "./listOpenFilesUtils";
 
 
-// Pour l'éditeur
-let editorInstance = null;
-let isRunningRef = null;
-let modelInstance = null;
+let editorInstance = null; // Instance de l'éditeur
 
-const codeDefault = ``
+const modelDefault = shallowRef(null) // modèle de l'éditeur par défaut
 
-// Pour la sauvegarde
-let savedVersionIdInstance = null; // dernière version du code sauvegardé
-export const isModifiedRef = ref(false) // indique si le code ouvert a été modifié
+export const codeDefault = `` // code qui apparaît dans l'éditeur quand aucun fichier n'est ouvert
 
-export const idFileActive = ref(null); // id fichier ouvert
-export const listOpenFiles = ref([])
+export const isAutomaticSaveActive = ref(false) // indique si la sauvegarde automatique est activée
+
+export const fullScreenActive = ref(false) // indique si l'éditeur est en mode plein écran
 
 
 // Initialiser le module avec les références nécessaires
-export function initEditorUtils({ editor, isRunning, model, savedVersionId }) {
-  editorInstance = editor;
-  isRunningRef = isRunning;
-  modelInstance = model;
-  savedVersionIdInstance = savedVersionId;
+export function initEditorUtils({ editor }) {
+  editorInstance = editor
 
-  editor.onDidChangeModelContent(() => { // pour garder à jour isModi
-    isModifiedRef.value = isModified();
+  editor.onDidChangeModelContent(() => { // pour garder à jour le isModified du fichier ouvert actif
+    if(idFileActive.value != null){
+      setIsModified(isModified())      
+    }
   })
 }
 
@@ -42,28 +38,42 @@ export function initEditorUtils({ editor, isRunning, model, savedVersionId }) {
 export const openFile = async (file) => {
   if(idFileActive.value != file.id && file.id != null){ // Si le fichier n'est pas déjà actif
 
-    if(idFileActive.value!=null){
-          await saveFile(); // On sauvegarde le fichier actif avant de le fermer
+    if(modelDefault.value != null){
+          const code = await getCodeModele()
+          if(code != ""){ // vérifie s'il y a du code à enregistrer dans le fichier par défaut
+            await openPopupSaveAsFile(true) // Ouvre la popup pour enregistrer sous le fichier et attend que la popup soit fermée
+          }
+          modelDefault.value = null // on met à null le modèle par défaut s'il n'est pas null
     }
-    await setCodeEditor(file.id) // ouvre le fichier dans l'éditeur
-    
-    // réinitialise le numéro de version du code sauvegardé
-    if (modelInstance) {
-      savedVersionIdInstance = modelInstance.getAlternativeVersionId()
+
+    if(idFileActive.value != null ){
+      if(isAutomaticSaveActive.value){ // si la sauvegarde automatique est activée
+          await saveFile() // on sauvegarde le fichier ouvert actif avant qu'il soit fermée
+      }
     }
-    isModifiedRef.value = false
-    
-    if(!isFileOpen(file.id)){ // Si le fichier n'est pas déjà dans la liste des fichiers ouverts, on l'ajoute
-        listOpenFiles.value.push(file)
+
+
+    let fileOpen;
+    if (!isFileOpen(file.id)) { // Si le fichier n'est pas déjà dans la liste des fichiers ouverts
+      fileOpen = await addEndListOpenFiles(file);
+    } else { // s'il est déjà ouvert, on le récupère juste
+      fileOpen = getFileInListFileOpen(file.id);
     }
+
+    await setCodeEditor(fileOpen) // ouvre le fichier dans l'éditeur
 
   }
 }
 
 // Ferme un fichier
-export const closeFile = async (idFile) => {
+export const closeFile = async (idFile, openPopupUnsavedChangesFile=true) => {
   if(idFile != null){
-      await saveFile(idFile) // on sauvegarde le fichier avant de le fermer
+    if(isAutomaticSaveActive.value){ // si la sauvegarde automatique est activée
+       await saveFile(idFile) // on sauvegarde le fichier avant de le fermer
+    }else{ // On demande à l'utilisateur de sauvegarder le fichier si besoin
+        const confirmFileClose = await verificationSauvegarde(idFile, openPopupUnsavedChangesFile) // on attend que l'utilisateur fasse son choix avant de continuer
+        if(!confirmFileClose) return
+    }
   }
   deleteFileListFilesOpen(idFile) // on le retire de la liste des fichiers ouverts
 
@@ -73,150 +83,43 @@ export const closeFile = async (idFile) => {
        await openFile(listOpenFiles.value[listOpenFiles.value.length - 1])
     }else{ // Soit on ouvre le code par défaut
       idFileActive.value = null 
-      editorInstance.setValue(codeDefault)
-      isModifiedRef.value = false
+      await openDefaultFile()
     }
   }
 }
 
-// Affiche le code d'un fichier dans l'éditeur
-const setCodeEditor = async (idFile) => {
+// Change le code affiché dans l'éditeur
+export const setCodeEditor = async (file) => { 
   if (editorInstance) {
 
-    let newModel = await createModeleFile(idFile)
-    modelInstance = newModel
-    editorInstance.setModel(newModel);
-    idFileActive.value = idFile
+    editorInstance.setModel(toRaw(file.model)); // Ajoute le modèle dans l'éditeur
+    idFileActive.value = file.id // mets à jour l'id du fichier ouvert dans l'éditeur
   }
 }
 
-// Crée un modèle avec 
-const createModeleFile = async (idFile) => {
-  const freshFile = await getFile(idFile)
-  const language = getLanguageFile(freshFile.nom)
-  const code = freshFile.contenu
-  const model = monaco.editor.createModel(
-    code,
-    language,
-  )
-  return model
-}
-
-// Renvoie le language associé à un fichier (python ou p)
-const getLanguageFile = (nameFile) => {
-  const extension = getExtension(nameFile) // récupère l'extension
-
-  if(extension === ".py"){
-    return "python"
-  }else{
-    return "plaintext"
+// change le code affiché dans l'éditeur à partir d'un id de fichier ouvert
+const setCodeEditorWithIdFile = async (idFile) =>{
+  if(isFileOpen(idFile)){ // vérifie que le fichier correspondant est bien ouvert
+    const file = getFileInListFileOpen(idFile)
+    await setCodeEditor(file)
   }
 }
 
-// Quand un fichier est renommé, s'il est actif, et si son extension est devenue .py ou n'est plus .py, alors on change son modèle
-export const adaptModel = (idFile,oldName,newName) => {
-  if(idFileActive.value === idFile){ // Si le fichier est actif
-    const oldExtension = getExtension(oldName)
-    const newExtension = getExtension(newName)
-    if(oldExtension != newExtension && (newExtension === ".py" || oldExtension === ".py")){ // Si les deux extensions sont différentes et si l'un des deux est .py, on mets à jour le modèle
-      setCodeEditor(idFile)
+// ouvre le 'fichier' par défaut
+export const openDefaultFile = async () =>{
+  if(!isFileOpenInEditor()){ // Si aucun fichier n'est ouvert
+    if(modelDefault.value == null){ // si aucun modèle par défaut n'a été créé, on le crée
+      modelDefault.value = await createModeleFile() // créer le modèle par défaut
     }
-  }
-
-}
-
-// Renvoie l'extension d'un fichier
-const getExtension = (nameFile) => {
-  const indexExtension = nameFile.lastIndexOf('.');   // Cherche l'extension du nom du fichier
-  return nameFile.slice(indexExtension);
-}
-
-
-
-
-// --------------------------------------------------------------
-// ---------------- Gestion des fichiers ouverts ----------------
-// --------------------------------------------------------------
-
-
-// déplace un fichier dans listOpenFiles juste avant idTarget (id du fichier cible)
-export const moveOpenFile = (idToMove, idTarget = null) => {
-  const fromIndex = listOpenFiles.value.findIndex(f => f.id === idToMove) // index du fichier à déplacer
-  if (fromIndex === -1) return // le fichier à déplacer n'a pas été trouvé
-
-  const [movedItem] = listOpenFiles.value.splice(fromIndex, 1) 
-
-  //   // Si aucun fichier cible -> on met à la fin
-  if (idTarget === null) {
-    listOpenFiles.value.push(movedItem)
-    return
-  }
-
-  const toIndex = listOpenFiles.value.findIndex(f => f.id === idTarget) // nouvel index
-  if (toIndex === -1) {  // S'il le fichier cible n'est pas trouvé, on ajoute simplement le fichier à la fin
-    listOpenFiles.value.push(movedItem)
-    return
-  }
-
-  listOpenFiles.value.splice(toIndex, 0, movedItem) // Déplace le fichier dans la liste des fichiers ouverts à la bonne place
-}
-
-// Insière un onglet de fichier avant un autre
-export const insertBeforeFile = (fileToPlace,fileStatic) => {
-  const indexStatic = indexListFileOf(fileStatic)
-  if(indexStatic != -1){
-    listOpenFiles.value.splice(indexStatic, 0, fileToPlace)
-    setCodeEditor(fileToPlace.id)
+    editorInstance.setModel(modelDefault.value) // ajoute le modèle par défaut dans l'éditeur
+  }else{ // sinon on ouvre le fichier actif
+    await setCodeEditorWithIdFile(idFileActive.value)
   }
 }
 
-// renvoie vrai si un fichier est dans la liste des fichiers ouverts
-export const isFileOpen = (idFile) => {
-  for(let i in listOpenFiles.value){
-    if(listOpenFiles.value[i].id === idFile){
-      return true
-    }
-  }
-  return false
-}
 
-// Renvoie le nom du fichier actif
-export const getFileActive = async () =>{
-  if(idFileActive.value != null){
-    const res = await getFile(idFileActive.value)
-    return res 
-  }else{
-    return null
-  }
-}
-
-// renvoie le code du fichier ouvert
-export const getCodeActif = async () => {
-  if (idFileActive.value == null) return codeDefault;
-
-  const file = await getFile(idFileActive.value);
-  return file.contenu;
-};
-
-export const getCodeModele = async (model = modelInstance) => {
-  return model.getValue()
-}
-
-// renvoie l'index d'un fichier dans la liste des fichiers ouverts
-const indexListFileOf = (file) => {
-  for(let i in listOpenFiles.value){
-    if(file.id === listOpenFiles.value[i].id){
-      return i
-    }
-  }
-  return -1
-}
-
-// retire un fichier de la liste des fichiers ouverts
-const deleteFileListFilesOpen = (idFileDelete) => {
-  listOpenFiles.value = listOpenFiles.value.filter(
-    file => file.id !== idFileDelete
-  )
+export const getCodeModele = async () => {
+  return editorInstance.getModel().getValue()
 }
 
 
@@ -226,38 +129,65 @@ const deleteFileListFilesOpen = (idFileDelete) => {
 
 // Sauvegarde le code (par défaut, on sauvegarde le fichier actif)
 export const saveFile = async (idFile = idFileActive.value) =>  {
-
   if(idFile != null){ // un fichier est ouvert => on le sauvegarde
 
-     if(!isModifiedRef.value){ // Si pas de modification, on ne fait rien
-      return
-    }
+    if(!getIsModifiedFileActive(idFile)) return // Si pas de modification, on ne fait rien
+     
+    const file = getFileInListFileOpen(idFile) // récupère le fichier à sauvegarder
 
-    const file = await getFile(idFile)
-    const newCode = editorInstance.getValue()
+    if(!file) return null // sécurité
+
+    const newCode = toRaw(file.model).getValue() // récupère le nouveau code
     await modifyFile(file.id,file.nom,newCode,file.idParent) // Modifie le fichier dans le serveur
-    isModifiedRef.value = false; // Remet à false la variabel indiquant si le fichier actif a été modifié
-    savedVersionIdInstance = modelInstance.getAlternativeVersionId(); // Mets à jour la dernière version de sauvegarde
+    setIsModified(false,idFile) // Remet à false la variable indiquant si le fichier actif a été modifié
+    setFileOpen(file.id,file.model.getAlternativeVersionId(),false) // mets à jours le contenu du fichier
   }else{
     openPopupSaveAsFile() // Ouvre la popup pour enregistrer sous le fichier
   }
 }
 
 // Réinitialise l'éditeur (changement d'utilisateur)
-export const resetEditor = () => {
+export const resetEditor = async () => {
   listOpenFiles.value = []
   idFileActive.value = null
-  isModifiedRef.value = false
-  if (editorInstance) {
-    editorInstance.setValue(codeDefault)
-  }
 }
 
 // Renvoie vrai si le fichier a été modifié depuis la dernière sauvegarde
 export const isModified = () => {
-  if(!modelInstance || idFileActive.value==null) { // Si l'id du fichier actif est null, l'état de la modification sera toujours à false
+  if(!editorInstance || idFileActive.value==null) { // Si l'id du fichier actif est null, l'état de la modification sera toujours à false
     return false
   }else{
-      return modelInstance.getAlternativeVersionId() !== savedVersionIdInstance
+      return getVersionFileActive !== getSavedVersionFileActive() // version du model actif est != version sauvegardé du model actif
+  }
+}
+
+
+
+
+// --------------------------------------------------------------
+// --------------- GESTION SAUVEGARDE AUTOMATIQUE ---------------
+// --------------------------------------------------------------
+
+// active ou désactive la sauvegarde automatique
+export const toggleSaveAutomatic = () => {
+  isAutomaticSaveActive.value = !isAutomaticSaveActive.value
+}
+
+
+
+
+
+// -------------------------------------------
+// --------------- PLEIN ÉCRAN ---------------
+// -------------------------------------------
+
+// active ou désactive le mode plein écran
+export const togglefullScreen = async (editor) => {
+  fullScreenActive.value = !fullScreenActive.value
+
+  await nextTick();    
+
+  if (editor) {
+    editor.layout();    // pour forcer monaco à recalculer la taille de l'éditeur
   }
 }

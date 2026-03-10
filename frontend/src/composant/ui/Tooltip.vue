@@ -6,13 +6,13 @@
         class="tooltipText-wrapper"
         ref="buttonRef"
     >
-        <img :src="srcImg" />
+        <img :src="props.srcImg" />
         <span 
             v-if="tooltipVisible"
             class="tooltipText"
             :style="{ left: tooltipLeft + 'px' }"
         >
-            {{ message }}
+            {{ props.message }}
         </span>
     </button>
 
@@ -26,7 +26,7 @@ const props = defineProps({
   message: String,
 });
 
-const { srcImg, message } = props;
+//const { srcImg, message } = props;
 
 const tooltipVisible = ref(false)
 const buttonRef = ref(null)
@@ -102,6 +102,10 @@ const hideTooltip = () => {
   transition: opacity 0.2s;
   z-index: 100;
   pointer-events: none;
+}
+
+button {
+  border : none;
 }
 
 </style>

@@ -39,7 +39,11 @@ const layoutStyle = computed(() => ({
 <style>
 
 .main_content {
+  flex : 1;
   overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+   padding-bottom: 5px;
 }
 
 .main_content.shifted {

@@ -1,5 +1,8 @@
 <template>
-  <div class="ide_container">
+  <div 
+    class="ide_container"
+    :class="fullScreenActive ? 'fullscreen' : 'normalScreen'"
+    >
 
     <div class="editor_container">
 
@@ -47,6 +50,11 @@
         <button class="button_stop" @click="stopCode" :class="!isRunning ? 'button_inactive' : null">
           <img :src="isRunning ? '/rss/stop_red_icone.png' : '/rss/stop_gray_icone.png'" />
         </button>
+        <!--<Tooltip
+          :srcImg="'/rss/fit_screen_icone.png'"
+          :message="'Mettre en plein écran'"
+          @click="togglefullScreen(editor)"
+        />-->
       </div>
 
       <div ref="consoleContainer" class="console_container"></div>
@@ -58,14 +66,15 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
-// import * as monaco from "monaco-editor";
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js';
 import { setupTheme  } from '../utils/theme.js';
-import { getFileActive, initEditorUtils, moveOpenFile, saveFile, openFile, isModifiedRef, getCodeActif, listOpenFiles, isFileOpen } from '../utils/editorUtils.js';
+import { openDefaultFile, initEditorUtils, saveFile, openFile, isAutomaticSaveActive, fullScreenActive, togglefullScreen } from '../utils/editorUtils.js';
 import { typeFile, typeTab } from "../utils/folderUtils.js";
-import TabFile from "./TabFile.vue";
+import { getIsModifiedFileActive, listOpenFiles, isFileOpen, getFileActive, moveOpenFile, idFileActive } from "../utils/listOpenFilesUtils.js";
+import TabFile from "./files/TabFile.vue";
+import Tooltip from "./ui/Tooltip.vue";
 
-const AUTO_SAVE_DELAY = 3000;
+const AUTO_SAVE_DELAY = 15000;
 
 const decalageLigne = 24;
 let errorComposeActive = false;
@@ -82,12 +91,9 @@ const pyodideReady = ref(false);
 
 const isRunning = ref(false);
 
-let model = null;
-let savedVersionId = null;
 let lastEditTime = null;
 let debounceTimer = null
 
-const editorTabRef = ref(null);
 const divTabFiles = ref(null);
 
 const isDragOverEditorTab = ref(false) // Indique si editorTab doit prendre la classe drag-over ou non
@@ -260,7 +266,7 @@ const run = async () => {
 
 
   const fileActive = await getFileActive() // récupère le fichier
-  let pathFile = "" // Arrangement temporaire en attende de la réponse de la cliente
+  let pathFile = ""
   let extension = ""
   let indexExtension = -1
   let nameFile = ""
@@ -321,18 +327,15 @@ const stopCodeQuitter = () => {
 
 // déclanche la sauvegarde automatique
 const scheduleAutoSave = () => {
-  clearTimeout(debounceTimer)
+     clearTimeout(debounceTimer)
 
-  debounceTimer = setTimeout(() => {
-    if (isModifiedRef.value) {
-      saveAuto()
-    }
-  }, AUTO_SAVE_DELAY)
-}
-
-// sauvegarde automatique
-const saveAuto = () => {
-  saveFile();
+    debounceTimer = setTimeout(() => {
+      if(idFileActive.value != null && isAutomaticSaveActive.value){
+        if (getIsModifiedFileActive()) {
+          saveFile()
+        }
+      }
+    }, AUTO_SAVE_DELAY)
 }
 
 // Pour SAUVEGARDER avec raccourci clavier
@@ -398,11 +401,11 @@ onMounted(async () => {
 
   setupTheme();
 
-  const texteCode = await getCodeActif();
+  if(editor){
+    editor.dispose()
+  }
 
   editor = monaco.editor.create(editorContainer.value, {
-    value: texteCode,
-    language: "python",
     theme: "default",
     minimap: { enabled: false },
     quickSuggestions: false,
@@ -414,27 +417,23 @@ onMounted(async () => {
     scrollBeyondLastLine: false
   });
 
-  // Pour la sauvegarde automatique
-  model = editor.getModel();
-  savedVersionId = model.getAlternativeVersionId();
+  await nextTick()
 
-  // Pour la sauvgarde avec ctrl + s
-  window.addEventListener("keydown", keyboardShortcut)
-  // Pour l'affichage de editorTab
-  window.addEventListener("dragend", handleDragEnd)
+   initEditorUtils({ 
+    editor 
+  });
+
+  await openDefaultFile() // on affiche le code dans l'éditeur (soit un fichier, soit le code par défaut)
+
+  
+  window.addEventListener("keydown", keyboardShortcut) // Surveille le clavier
+  window.addEventListener("dragend", handleDragEnd) // Surveille la fin de Drag&Drop
 
   // enregistre le moment de la dernière modification
   editor.onDidChangeModelContent(() => {
     lastEditTime = Date.now() // dernière modification
     scheduleAutoSave() // chronomètre pour lancer la sauvegarde auto
   })
-
-  initEditorUtils({ 
-    editor, 
-    isRunning,
-    model,
-    savedVersionId 
-  });
   
 });
 
@@ -459,9 +458,29 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 10px;
   margin-left : 5px;
-  top : 45px;
-  height: calc(100vh - 50px);
-  overflow: hidden;
+  /* height: calc(100vh - 55px); */
+  flex:1;
+}
+
+.ide_container.fullscreen {
+  position: fixed;
+  top : 0;
+  bottom: 5px;
+  left:0;
+  right:0;
+  margin: 0;
+  padding-top: 5px;
+  padding-left: 5px;
+}
+
+.ide_container.normalScreen {
+  position : relative;
+  height: calc(100vh - 55px);
+  bottom: 5px;
+  right: 0;
+  left :0;
+  padding-top: 5px;
+  padding-left: 5px;
 }
 
 /* --------------- EDITEUR ----------- */
@@ -499,7 +518,7 @@ onBeforeUnmount(() => {
 }
 
 .editor {
-  height: 86vh;
+  flex: 1;
   border-left: 1px solid black;
   border-right: 1px solid black;
   border-bottom: 1px solid black;
@@ -525,7 +544,7 @@ onBeforeUnmount(() => {
 
 .console_container {
   border: 1px solid black;
-  height: 86vh;
+  flex : 1;
   padding: 5px;
   background-color: white;
   
@@ -538,11 +557,6 @@ onBeforeUnmount(() => {
 
 .monaco-alert {
   display: none;
-}
-
-.button_stop {
-  background: none ;
-  border: none; 
 }
 
 /* Affichage dans la console */
