@@ -1,10 +1,9 @@
 <?php
 
-$host = "51.255.22.67";
+$host = "localhost";
 $dbname = "db_site_algo";
-$username = "venezaubde";
-$password = "#PITIEZVENEZAUBDE";
-
+$username = "root";
+$password = "";
 
 $options = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,

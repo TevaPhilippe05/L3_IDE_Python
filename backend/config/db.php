@@ -1,13 +1,10 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
 
-
-
-$host = "localhost";
+$host = "51.255.22.67";
 $dbname = "db_site_algo";
-$username = "root";
-$password = "";
-
+$username = "venezaubde";
+$password = "#PITIEZVENEZAUBDE";
 
 $options = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
