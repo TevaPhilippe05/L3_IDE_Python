@@ -1,0 +1,138 @@
+html, body, #app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: rgb(240, 240, 240);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+}
+
+button {
+  cursor: pointer;
+  background: none ;
+  border: none; 
+}
+
+button:focus {
+  outline: none;
+}
+
+.button_inactive{
+    cursor: default;
+}
+
+button:disabled {
+    cursor: default;
+}
+
+a {
+  text-decoration: none;
+  color: black;
+}
+
+input{
+    width: calc(100% - 10px);          
+    box-sizing: border-box; 
+    overflow: hidden;
+    white-space: nowrap;
+    margin : 5px;
+}
+
+li, button, a, p{
+    user-select: none;
+}
+
+
+/* ----------------------------------- */
+/* -------------- POPUP -------------- */
+/* ----------------------------------- */
+
+
+.overlay { /* Arrière plan de la popuo */
+  position: fixed;
+  inset: 0;
+  background: rgba(147, 147, 147, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.popup {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  padding:0;
+  min-width: 300px;
+  border: 1px solid rgb(93, 93, 93);
+}
+
+.popup p {
+  margin: 0;
+  line-height: 1;
+}
+
+.popup button {
+  border : 1px solid black;
+  border-radius: 1px;
+}
+
+.popup .buttonDefault {
+    border: 1px solid #0d8dbd;
+    border-radius: 1px;
+}
+
+.headerPopup {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: rgb(227, 226, 226);
+    border-radius: 8px 8px 0 0;
+    padding : 4px 10px;
+    height: 28px;
+}
+
+.headerPopup p {
+    font-size: 12px;
+}
+
+.headerPopup button {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.contenuPopup {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    margin : 10px;
+    font-size: 20 px;
+}
+
+.contenuPopup img {
+    height: 50px;
+    width: 50px;
+}
+
+.footerPopup {
+    background-color: rgb(227, 226, 226);
+    padding : 5px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap : 5px;
+    border-radius: 0 0 8px 8px;
+}

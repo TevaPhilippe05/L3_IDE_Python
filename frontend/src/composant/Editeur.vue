@@ -1,0 +1,634 @@
+<template>
+  <div 
+    class="ide_container"
+    :class="fullScreenActive ? 'fullscreen' : 'normalScreen'"
+    >
+
+    <div class="editor_container">
+
+      <div class="editor_header">
+        
+        <!-- Onglet pour chaque fichier ouvert -->
+        <div 
+          class="editorTab"
+          :class="{ 'drag-over': isDragOverEditorTab }"
+          ref="editorTabRef"
+          @dragover="onDragOver"
+          @dragleave="onDragLeave"
+          @drop="onDrop($event)" 
+        >
+          <div class="divTabFiles" ref="divTabFiles">
+            <TabFile 
+              v-for="fileOpen in listOpenFiles"
+              :key="'tabFileOpen'+fileOpen.id"
+              :file = fileOpen
+            />
+          </div>
+        </div>
+        
+        <!-- bouton pour lancer le code -->
+        <nav class="editor_header_right">
+          Run
+          <button 
+            @click="pyodideReady ? (isRunning ? stopCode() :  run()) : null"
+            :class="!pyodideReady ? 'button_inactive' : null"
+          >
+            <img :src="pyodideReady ? (isRunning ? '/rss/pause_icone.png' : '/rss/play_icone.png') : '/rss/play_gray_icone.png'" />
+          </button>
+        </nav>
+
+      </div>
+
+      <div ref="editorContainer" class="editor" draggable="false"></div>
+    </div>
+
+    
+    <div class="console">
+      <div class="console_header">
+        Console
+        <button class="button_vider" @click="videConsole">Vider</button>
+        <button class="button_stop" @click="stopCode" :class="!isRunning ? 'button_inactive' : null">
+          <img :src="isRunning ? '/rss/stop_red_icone.png' : '/rss/stop_gray_icone.png'" />
+        </button>
+        <!--<Tooltip
+          :srcImg="'/rss/fit_screen_icone.png'"
+          :message="'Mettre en plein écran'"
+          @click="togglefullScreen(editor)"
+        />-->
+      </div>
+
+      <div ref="consoleContainer" class="console_container"></div>
+    </div>
+
+  </div>
+  
+</template>
+
+<script setup>
+import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
+import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js';
+import { setupTheme  } from '../utils/theme.js';
+import { openDefaultFile, initEditorUtils, saveFile, openFile, isAutomaticSaveActive, fullScreenActive, togglefullScreen } from '../utils/editorUtils.js';
+import { typeFile, typeTab } from "../utils/folderUtils.js";
+import { getIsModifiedFileActive, listOpenFiles, isFileOpen, getFileActive, moveOpenFile, idFileActive } from "../utils/listOpenFilesUtils.js";
+import TabFile from "./files/TabFile.vue";
+import Tooltip from "./ui/Tooltip.vue";
+
+const AUTO_SAVE_DELAY = 15000;
+
+const decalageLigne = 24;
+let errorComposeActive = false;
+
+const editorContainer = ref(null);
+let editor = null;
+
+const consoleContainer = ref(null);
+
+let consoleContent = "";
+
+let worker = null;
+const pyodideReady = ref(false);
+
+const isRunning = ref(false);
+
+let lastEditTime = null;
+let debounceTimer = null
+
+const divTabFiles = ref(null);
+
+const isDragOverEditorTab = ref(false) // Indique si editorTab doit prendre la classe drag-over ou non
+
+function executeWorker(){
+
+  worker = new Worker("/worker.js");
+
+  worker.onmessage = (e) => {
+
+    switch (e.data.type) {
+      case "ready": // Signale quand l'ide est prêt à exécuter un code
+        pyodideReady.value = true;
+        break;
+
+      case "stdout":
+        let result = e.data.data
+        if(errorComposeActive){ // Si une erreur du tyoe NameError a été détecté au stdout précédent, on l'affiche maintenant
+          afficheErreurCompose(result)
+        } else if(typeof result === "string" &&  result.includes("Traceback (most recent call last):")){ // Détecte les erreurs du type NameError
+          addLog("[ERROR]\n\n","error_titre");
+          errorComposeActive = true;
+        }else{ // Affiche en console les sorties basiques (print)
+          addLog(result)
+        }
+        break;
+
+      case "done": // Exécution terminée
+        addLog("\n[Done]\n\n","done_titre");
+        errorComposeActive = false;
+        isRunning.value = false;
+        break;
+
+      case "error": // Erreur avant le lancement de l'exécution
+        afficheErreurBasique(e.data.error)
+        
+        addLog("\n[Done]\n\n","done_titre"); // Affichage exécution terminée
+        isRunning.value = false;
+        break;
+    }
+  };
+
+  worker.postMessage({
+    code: `
+  import time
+
+  for i in range(5):
+      print("tick", i)
+      time.sleep(1)
+  `
+  });
+}
+
+
+// ---------------------------------------------
+// ---------------- CONSOLE --------------------
+// ---------------------------------------------
+
+
+ // Ajoute un message dans la console
+const addLog = (texte, type = "output") => {
+  // type = output / error / running etc. Il servira de className pour la colorisation
+  
+  if(type==="info"){
+    consoleContent += `<br><span class="${type}">[Info] ${convertiEnHtml(texte)}</span><br>`;
+    consoleContainer.value.innerHTML = consoleContent;
+  }else{
+    consoleContent += `<span class="${type}">${convertiEnHtml(texte)}</span>`;
+    consoleContainer.value.innerHTML = consoleContent;
+  }
+
+  // scroll automatique
+  nextTick(() => {
+    consoleContainer.value.scrollTop = consoleContainer.value.scrollHeight;
+  });
+}
+
+
+// Vide la console
+const videConsole = () => {
+  consoleContent = "";
+  consoleContainer.value.innerHTML = "";
+
+}
+
+
+
+
+
+
+// --------------------------------------------------------------
+// --------------- TRAITEMENT TEXTE POUR CONSOLE ----------------
+// --------------------------------------------------------------
+
+
+const afficheErreurBasique = (errorData) => {
+  let resultatErreur = filtrerErreur(errorData)
+  resultatErreur = ajusterLignesErreur(resultatErreur,decalageLigne)
+  addLog("[ERROR]\n\n","error_titre");
+  addLog(resultatErreur,"error")
+}
+
+const afficheErreurCompose = (errorData) => {
+  let resultatErreur = filtrerErreur(errorData)
+  resultatErreur = ajusterLignesErreur(resultatErreur,decalageLigne)
+  addLog(resultatErreur,"error");
+}
+
+
+const filtrerErreur = (texteErreur) => {
+  // récupère chaque ligne dans un tableau
+  const lignes = texteErreur.split("\n");
+
+  // Cherche la ligne contenant File "<exec>"
+  const resultat = [];
+  let capture = false;
+
+  for (let ligne of lignes) {
+    if (capture) {
+      resultat.push(ligne);
+    }
+    if (ligne.includes('File "<exec>"')){
+      capture = true
+      let new_ligne = ligne.replace("<module>", "main code");
+      resultat.push(new_ligne)
+    }
+  }
+
+  // si aucune ligne n'a été capturée, on renvoie tout 
+  return resultat.length > 0 ? resultat.join("\n") : texteErreur;
+}
+
+const ajusterLignesErreur = (texteErreur, offset = 10) => {
+  // modifie le numéro de ligne de l'erruer (enlève 10 pour correspondre au code de l'utilisateur et non à celui qui s'exécute réellement)
+  return texteErreur.replace(/(line )(\d+)/g, (_, mot, num) => {
+    const nouveauNum = parseInt(num) - offset;
+    return `${mot}${nouveauNum}`;
+  });
+}
+
+ 
+
+const convertiEnHtml = (text) => {
+  return text
+    .replace(/[&<>"']/g, (m) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[m]))
+    .replace(/\n/g, "<br>");  // transforme les sauts de ligne en <br>
+}
+
+
+
+
+
+
+// ----------------------------------------------------------
+// -------------- STOPPER / LANCER LE CODE ------------------
+// ---------------------------------------------------------- 
+
+// Pour le bouton run
+const run = async () => {
+
+  if (!pyodideReady.value) {
+    return;
+  }
+
+
+  const fileActive = await getFileActive() // récupère le fichier
+  let pathFile = ""
+  let extension = ""
+  let indexExtension = -1
+  let nameFile = ""
+  if(fileActive != null){
+    nameFile = fileActive.nom // récupère le nom du fichier
+    pathFile = fileActive.path // récupère le chemin du fichier
+    const indexExtension = nameFile.lastIndexOf('.');   // Cherche l'extension du nom du fichier
+    extension = nameFile.slice(indexExtension); // inclut le point
+  }
+  
+
+  if(nameFile != "" && indexExtension === -1 && extension != ".py"){
+    return
+  }
+
+  addLog("[Running] "+pathFile+"\n\n", "running");
+
+  isRunning.value = true;
+  const code = editor.getValue();
+  worker.postMessage({ code });
+}
+
+// Pour stopper le code
+const stopCode = () => {
+  if(isRunning.value){
+    if (worker) {
+      worker.terminate();
+      addLog("Execution interrupted\n","info");
+      worker = null;
+      isRunning.value = false;
+      // recrée le worker pour la prochaine exécution
+      executeWorker();
+    }
+  }
+}
+
+// Pour stopper le code en quittant la page
+const stopCodeQuitter = () => {
+  if(isRunning.value){
+    if (worker) {
+      worker.terminate();
+      worker = null;
+      isRunning.value = false;
+    }
+  }
+}
+
+
+
+
+// ------------------------------------------------------
+//  ------------------ SAUVEGARDE -----------------------
+// ------------------------------------------------------
+
+
+/* Pour la SAUVEGARDE automatique */
+
+
+// déclanche la sauvegarde automatique
+const scheduleAutoSave = () => {
+     clearTimeout(debounceTimer)
+
+    debounceTimer = setTimeout(() => {
+      if(idFileActive.value != null && isAutomaticSaveActive.value){
+        if (getIsModifiedFileActive()) {
+          saveFile()
+        }
+      }
+    }, AUTO_SAVE_DELAY)
+}
+
+// Pour SAUVEGARDER avec raccourci clavier
+
+// Détecte le ctrl + s pour la sauvegarde
+const keyboardShortcut = (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+    e.preventDefault() // empêche le "Enregistrer la page"
+    saveFile();
+  }
+}
+
+
+
+
+// ------------------------------------------------------------
+// ----------------- Pour editorTab ---------------------------
+// ------------------------------------------------------------
+
+
+
+const onDragOver = (event) => {
+  event.preventDefault(); // Obligatoire pour autoriser le drop
+  isDragOverEditorTab.value = true;// Ajoute une classe 
+};
+
+const handleDragEnd = () => {
+  isDragOverEditorTab.value = false
+}
+
+
+const onDrop = (event) => {
+  event.preventDefault();
+
+  if(!divTabFiles.value.contains(event.target)){
+    isDragOverEditorTab.value = false; // Retire la classe
+    const element = JSON.parse(event.dataTransfer.getData("element"));
+    const typeElem = event.dataTransfer.getData("typeElem");
+    const idElement = element.id
+
+    if (typeElem === typeFile || typeElem === typeTab) { // Ajoute le fichier à la liste des fichiers ouvers
+      if(isFileOpen(idElement)){ // Si le fichier est déjà ouvert
+        moveOpenFile(idElement) // on déplace élément à la fin des fichiers ouverts
+      }else{
+        openFile(element); // on ouvre le fichier dans l'éditeur et on ajoute un onglet aux fichiers ovuerts
+      }
+    }
+  }
+};
+
+
+
+
+
+// ----------------------------------------------------------------
+// ------------ onMounted ------------ onBeforeUnmount ------------
+// ----------------------------------------------------------------
+
+
+onMounted(async () => {
+
+  executeWorker();
+
+  setupTheme();
+
+  if(editor){
+    editor.dispose()
+  }
+
+  editor = monaco.editor.create(editorContainer.value, {
+    theme: "default",
+    minimap: { enabled: false },
+    quickSuggestions: false,
+    suggestOnTriggerCharacters: false,
+    wordBasedSuggestions: false,
+    automaticLayout: true,
+    lineNumbersMinChars: 2,
+    padding: { top: 2, bottom: 2 },
+    scrollBeyondLastLine: false
+  });
+
+  await nextTick()
+
+   initEditorUtils({ 
+    editor 
+  });
+
+  await openDefaultFile() // on affiche le code dans l'éditeur (soit un fichier, soit le code par défaut)
+
+  
+  window.addEventListener("keydown", keyboardShortcut) // Surveille le clavier
+  window.addEventListener("dragend", handleDragEnd) // Surveille la fin de Drag&Drop
+
+  // enregistre le moment de la dernière modification
+  editor.onDidChangeModelContent(() => {
+    lastEditTime = Date.now() // dernière modification
+    scheduleAutoSave() // chronomètre pour lancer la sauvegarde auto
+  })
+  
+});
+
+// Vide la zone de code
+onBeforeUnmount(() => {
+  if (editor) editor.dispose();
+  
+  clearTimeout(debounceTimer);
+
+  if(isRunning.value){
+    stopCodeQuitter();
+  }
+
+  window.removeEventListener("keydown", keyboardShortcut)
+  window.removeEventListener("dragend", handleDragEnd)
+});
+
+</script>
+
+<style>
+.ide_container {
+  display: flex;
+  gap: 10px;
+  margin-left : 5px;
+  /* height: calc(100vh - 55px); */
+  flex:1;
+}
+
+.ide_container.fullscreen {
+  position: fixed;
+  top : 0;
+  bottom: 5px;
+  left:0;
+  right:0;
+  margin: 0;
+  padding-top: 5px;
+  padding-left: 5px;
+}
+
+.ide_container.normalScreen {
+  position : relative;
+  height: calc(100vh - 55px);
+  bottom: 5px;
+  right: 0;
+  left :0;
+  padding-top: 5px;
+  padding-left: 5px;
+}
+
+/* --------------- EDITEUR ----------- */
+
+.editor_container {
+  display: flex;
+  flex-direction: column;
+  flex: 7 1 0%;
+  min-width: 0;
+}
+
+.editor_header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid black;
+}
+
+.editor_header_right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.editor_header_right button {
+  background: none ;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.editor {
+  flex: 1;
+  border-left: 1px solid black;
+  border-right: 1px solid black;
+  border-bottom: 1px solid black;
+}
+
+/* --------------- CONSOLE ----------- */
+
+.console {
+  flex: 30;
+  flex-direction: column;
+  display: flex;
+  margin-right: 10px ;
+  flex: 3 0 0%;
+  min-width: 0;
+}
+
+.console_header {
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.console_container {
+  border: 1px solid black;
+  flex : 1;
+  padding: 5px;
+  background-color: white;
+  
+  overflow-y: auto;      
+  overflow-x: hidden;   
+  box-sizing: border-box; 
+  white-space: pre-wrap;  
+  word-wrap: break-word; 
+}
+
+.monaco-alert {
+  display: none;
+}
+
+/* Affichage dans la console */
+
+.console_container .running {
+  color: #360dd7;
+  font-weight: bold;
+}
+
+.console_container .info {
+  color: #871e80;
+  font-weight: bold;
+}
+
+.console_container .error {
+  color: red;
+}
+
+.console_container .error_titre {
+  color: rgb(161, 15, 69);
+  font-weight: bold;
+}
+
+.console_container .done_titre {
+  color: rgb(48, 163, 161);
+  font-weight: bold;
+}
+
+/* ------------ editorTab -------------- */
+
+.divTabFiles{
+  display: flex;
+  align-items: center;
+}
+
+.editorTab {
+  display: flex;
+  align-items: center;
+  flex-grow: 1;
+  margin:0;
+  white-space: nowrap; 
+  flex-shrink: 0;
+  max-width: 100%;
+  height: 30px;
+  flex: 1 1 0;
+  gap:0;
+
+  overflow-y: hidden;
+  overflow-x: hidden;
+}
+
+.editorTab:hover {
+  overflow-x: overlay;
+}
+
+.editorTab.drag-over { /* Quand on passe sur editorTab en saisissant un fichier */
+  background-color: rgba(200, 200, 200, 0.3);
+}
+
+.editorTab::-webkit-scrollbar {
+  height: 7px;   
+  position: absolute;       
+}
+
+.editorTab::-webkit-scrollbar-thumb {
+  background-color: #888; /* couleur de la scrollbar */
+  border: 2px solid transparent;
+}
+
+.editorTab::-webkit-scrollbar-button {
+  display: none;           /* supprime les flèches aux extrémités */
+}
+
+</style>
+
