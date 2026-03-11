@@ -1,9 +1,13 @@
 <?php
+header('Content-Type: application/json; charset=utf-8');
 
-$host = "51.255.22.67";
+
+
+$host = "localhost";
 $dbname = "db_site_algo";
-$username = "venezaubde";
-$password = "#PITIEZVENEZAUBDE";
+$username = "root";
+$password = "";
+
 
 $options = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -19,8 +23,27 @@ try {
         $options
     );
 } catch (PDOException $e) {
+    http_response_code(500);
     die(json_encode([
         "success" => false,
+        "data" => null,
         "error" => $e->getMessage()
-    ]));
+    ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+}
+
+function getJsonInput()
+{
+    $data = json_decode(file_get_contents("php://input"), true);
+    return is_array($data) ? $data : [];
+}
+
+function responseJson($success, $data = null, $error = null, $code = 200)
+{
+    http_response_code($code);
+    echo json_encode([
+        "success" => $success,
+        "data" => $data,
+        "error" => $error
+    ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    exit;
 }

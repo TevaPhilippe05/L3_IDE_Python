@@ -1,78 +1,99 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE");
-header("Access-Control-Allow-Headers: Content-Type");
+/*
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+*/
+require_once __DIR__ . "/../config/db.php";
 
-require "../config/db.php";
+$method = $_SERVER["REQUEST_METHOD"];
 
-$method = $_SERVER['REQUEST_METHOD'];
-$input = json_decode(file_get_contents("php://input"), true);
-if(!$input) $input = $_POST;
+try {
+    switch ($method) {
+        case "GET":
+            if (isset($_GET["id"])) {
+                $stmt = $pdo->prepare("SELECT * FROM `groups` WHERE id = :id");
+                $stmt->execute(["id" => $_GET["id"]]);
+                $group = $stmt->fetch();
 
-switch($method){
+                if (!$group) {
+                    responseJson(false, null, "Groupe introuvable", 404);
+                }
 
-    // Lister tous les groupes
-    case 'GET':
-        $stmt = $pdo->query("SELECT * FROM groups");
-        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
-        break;
+                responseJson(true, $group);
+            }
 
-    // Ajouter un groupe
-    case 'POST':
-        $nom = $input['nom'] ?? 'NouveauGroupe';
-        $cle = $input['cle'] ?? '';
+            $stmt = $pdo->query("SELECT * FROM `groups` ORDER BY id ASC");
+            responseJson(true, $stmt->fetchAll());
+            break;
 
-        try {
-            $stmt = $pdo->prepare("INSERT INTO groups (nom, cle) VALUES (?, ?)");
-            $stmt->execute([$nom, $cle]);
-            echo json_encode([
-                "success"=>true,
-                "id"=>$pdo->lastInsertId(),
-                "message"=>"Groupe créé avec succès"
+        case "POST":
+            $data = getJsonInput();
+
+            if (!isset($data["nom"], $data["cle"])) {
+                responseJson(false, null, "Champs requis : nom, cle", 400);
+            }
+
+            $stmt = $pdo->prepare("
+                INSERT INTO `groups` (nom, cle)
+                VALUES (:nom, :cle)
+            ");
+            $stmt->execute([
+                "nom" => $data["nom"],
+                "cle" => $data["cle"]
             ]);
-        } catch(PDOException $e){
-            echo json_encode(["success"=>false,"error"=>$e->getMessage()]);
-        }
-        break;
 
-    // Modifier un groupe
-    case 'PUT':
-        $id = $input['id'] ?? 0;
-        $nom = $input['nom'] ?? '';
-        $cle = $input['cle'] ?? '';
+            responseJson(true, [
+                "message" => "Groupe créé",
+                "id" => $pdo->lastInsertId()
+            ], null, 201);
+            break;
 
-        try {
-            $stmt = $pdo->prepare("UPDATE groups SET nom=?, cle=? WHERE id=?");
-            $stmt->execute([$nom, $cle, $id]);
-            echo json_encode(["success"=>true]);
-        } catch(PDOException $e){
-            echo json_encode(["success"=>false,"error"=>$e->getMessage()]);
-        }
-        break;
+        case "PUT":
+            $data = getJsonInput();
 
-    // Supprimer un groupe avec ses dépendances
-    case 'DELETE':
-        $id = $input['id'] ?? 0;
+            if (!isset($data["id"], $data["nom"], $data["cle"])) {
+                responseJson(false, null, "Champs requis : id, nom, cle", 400);
+            }
 
-        try {
-            // 1️⃣ Supprimer les users_groups liés
-            $stmt = $pdo->prepare("DELETE FROM users_groups WHERE id_group=?");
-            $stmt->execute([$id]);
+            $stmt = $pdo->prepare("
+                UPDATE `groups`
+                SET nom = :nom, cle = :cle
+                WHERE id = :id
+            ");
+            $stmt->execute([
+                "id" => $data["id"],
+                "nom" => $data["nom"],
+                "cle" => $data["cle"]
+            ]);
 
-            // 2️⃣ Supprimer les constraint_algo_groups liés
-            $stmt = $pdo->prepare("DELETE FROM constraint_algo_groups WHERE id_group=?");
-            $stmt->execute([$id]);
+            if ($stmt->rowCount() === 0) {
+                responseJson(false, null, "Aucune modification ou groupe introuvable", 404);
+            }
 
-            // 3️⃣ Supprimer le groupe
-            $stmt = $pdo->prepare("DELETE FROM groups WHERE id=?");
-            $stmt->execute([$id]);
+            responseJson(true, ["message" => "Groupe mis à jour"]);
+            break;
 
-            echo json_encode(["success"=>true,"message"=>"Groupe et ses dépendances supprimés"]);
-        } catch(PDOException $e){
-            echo json_encode(["success"=>false,"error"=>$e->getMessage()]);
-        }
-        break;
+        case "DELETE":
+            $data = getJsonInput();
 
-    default:
-        echo json_encode(["success"=>false,"error"=>"Méthode non supportée"]);
+            if (!isset($data["id"])) {
+                responseJson(false, null, "Champ requis : id", 400);
+            }
+
+            $stmt = $pdo->prepare("DELETE FROM `groups` WHERE id = :id");
+            $stmt->execute(["id" => $data["id"]]);
+
+            if ($stmt->rowCount() === 0) {
+                responseJson(false, null, "Groupe introuvable", 404);
+            }
+
+            responseJson(true, ["message" => "Groupe supprimé"]);
+            break;
+
+        default:
+            responseJson(false, null, "Méthode non autorisée", 405);
+    }
+} catch (PDOException $e) {
+    responseJson(false, null, $e->getMessage(), 500);
 }
