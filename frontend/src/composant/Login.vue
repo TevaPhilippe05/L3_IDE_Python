@@ -33,12 +33,15 @@ async function seConnecter() {
         return
     }
     const res = await fetch(`${API}/users.php?nom=${encodeURIComponent(nom.value.trim())}`)
-    const data = await res.json()
-
+    const dataRes = await res.json()
+    const data = dataRes.data
+    console.log(data)
+    console.log(data.id)
     if (data.id) {
         login(data)
         await resetEditor()
         await refreshRacine()
+        console.log("ici")
         router.push('/')
     } else {
         erreur.value = data.error
