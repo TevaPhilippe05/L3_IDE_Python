@@ -1,0 +1,261 @@
+<?php
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE");
+header("Access-Control-Allow-Headers: Content-Type");
+header("Content-Type: application/json");
+
+define('SANDBOX_ROOT', __DIR__ . '/../sandbox');
+
+function generateUUID() {
+    return bin2hex(random_bytes(16));
+}
+
+function getFileId($filePath) {
+    $metaFile = $filePath . '.meta';
+
+    if (!file_exists($metaFile)) return null;
+
+    $data = json_decode(file_get_contents($metaFile), true);
+    return $data['id'] ?? null;
+}
+
+function ensureFileId($filePath) {
+    $metaFile = $filePath . '.meta';
+
+    if (file_exists($metaFile)) {
+        return getFileId($filePath);
+    }
+
+    $id = generateUUID();
+    file_put_contents($metaFile, json_encode(["id" => $id]));
+    return $id;
+}
+
+function getFolderId($folderPath) {
+    $metaFile = $folderPath . '/.meta';
+
+    if (!file_exists($metaFile)) return null;
+
+    $data = json_decode(file_get_contents($metaFile), true);
+    return $data['id'] ?? null;
+}
+
+function findFolderById($basePath, $id) {
+
+    if (!is_dir($basePath)) return null;
+
+    if (getFolderId($basePath) === $id) {
+        return $basePath;
+    }
+
+    $items = scandir($basePath);
+
+    foreach ($items as $item) {
+
+        if ($item === '.' || $item === '..') continue;
+
+        $fullPath = $basePath . DIRECTORY_SEPARATOR . $item;
+
+        if (is_dir($fullPath)) {
+            $found = findFolderById($fullPath, $id);
+            if ($found) return $found;
+        }
+    }
+
+    return null;
+}
+
+function findFileById($basePath, $id) {
+
+    $items = scandir($basePath);
+
+    foreach ($items as $item) {
+
+        if ($item === '.' || $item === '..') continue;
+
+        $fullPath = $basePath . DIRECTORY_SEPARATOR . $item;
+
+        if (is_dir($fullPath)) {
+
+            $found = findFileById($fullPath, $id);
+            if ($found) return $found;
+
+        } else {
+
+            if (str_ends_with($item, '.meta')) continue;
+
+            if (getFileId($fullPath) === $id) {
+                return $fullPath;
+            }
+        }
+    }
+
+    return null;
+}
+
+$method = $_SERVER['REQUEST_METHOD'];
+$input = json_decode(file_get_contents("php://input"), true);
+if (!$input) $input = $_POST;
+
+$userId = intval($input['user_id'] ?? $_GET['user_id'] ?? 0);
+
+if (!$userId) {
+    echo json_encode(["success"=>false,"error"=>"user_id manquant"]);
+    exit;
+}
+
+$userRoot = SANDBOX_ROOT . "/user_" . $userId;
+
+if (!is_dir($userRoot)) {
+    echo json_encode(["success"=>false,"error"=>"Utilisateur introuvable"]);
+    exit;
+}
+
+if ($method === 'GET') {
+
+    $id = $_GET['id'] ?? null;
+
+    if (!$id) {
+        echo json_encode(["success"=>false,"error"=>"ID manquant"]);
+        exit;
+    }
+
+    $filePath = findFileById($userRoot, $id);
+
+    if (!$filePath) {
+        echo json_encode(["success"=>false,"error"=>"Fichier introuvable"]);
+        exit;
+    }
+
+    // chemin du fichier sans le dossier user_X
+    $relativePath = ltrim(str_replace($userRoot, '', $filePath), DIRECTORY_SEPARATOR);
+    // Pour que les séparateurs entre les noms de fichiers/dossiers soient : '/'
+    $relativePath = str_replace('\\', '/', $relativePath);
+
+
+    echo json_encode([
+        "success"=>true,
+        "id"=>$id,
+        "nom"=>basename($filePath),
+        "contenu"=>file_get_contents($filePath),
+        "path"=> $relativePath
+    ]);
+    exit;
+}
+
+if ($method === 'POST') {
+
+    $nom = $input['nom'] ?? 'NouveauFichier.txt';
+    $contenu = $input['contenu'] ?? '';
+    $parentId = $input['parent'] ?? null;
+
+    $parentPath = $parentId
+        ? findFolderById($userRoot, $parentId)
+        : $userRoot;
+
+    if (!$parentPath) {
+        echo json_encode(["success"=>false,"error"=>"Parent introuvable"]);
+        exit;
+    }
+
+    $newPath = $parentPath . DIRECTORY_SEPARATOR . $nom;
+
+    if (file_exists($newPath)) {
+        echo json_encode(["success"=>false,"error"=>"Fichier déjà existant"]);
+        exit;
+    }
+
+    file_put_contents($newPath, $contenu);
+    $newId = ensureFileId($newPath);
+
+    echo json_encode([
+        "success"=>true,
+        "id"=>$newId
+    ]);
+    exit;
+}
+
+if ($method === 'PUT') {
+
+    $id = $input['id'] ?? null;
+    $nouveauNom = $input['nom'] ?? null;
+    $nouveauContenu = $input['contenu'] ?? null;
+    $nouveauParentId = $input['parent'] ?? null;
+
+    if (!$id) {
+        echo json_encode(["success"=>false,"error"=>"ID manquant"]);
+        exit;
+    }
+
+    $currentPath = findFileById($userRoot, $id);
+
+    if (!$currentPath) {
+        echo json_encode(["success"=>false,"error"=>"Fichier introuvable"]);
+        exit;
+    }
+
+    // Modifier contenu
+    if ($nouveauContenu !== null) {
+        file_put_contents($currentPath, $nouveauContenu);
+    }
+
+    // Déplacement / renommage
+    if ($nouveauNom !== null || $nouveauParentId !== null) {
+
+        $targetParentPath = $nouveauParentId
+            ? findFolderById($userRoot, $nouveauParentId)
+            : dirname($currentPath);
+
+        if (!$targetParentPath) {
+            echo json_encode(["success"=>false,"error"=>"Parent introuvable"]);
+            exit;
+        }
+
+        $finalName = $nouveauNom ?? basename($currentPath);
+        $newPath = $targetParentPath . DIRECTORY_SEPARATOR . $finalName;
+
+        if ($newPath !== $currentPath) {
+
+            if (file_exists($newPath)) {
+                echo json_encode(["success"=>false,"error"=>"Nom déjà utilisé"]);
+                exit;
+            }
+
+            rename($currentPath, $newPath);
+
+            // déplacer aussi le .meta
+            rename($currentPath . '.meta', $newPath . '.meta');
+        }
+    }
+
+    echo json_encode(["success"=>true]);
+    exit;
+}
+
+if ($method === 'DELETE') {
+
+    $id = $input['id'] ?? null;
+
+    if (!$id) {
+        echo json_encode(["success"=>false,"error"=>"ID manquant"]);
+        exit;
+    }
+
+    $filePath = findFileById($userRoot, $id);
+
+    if (!$filePath) {
+        echo json_encode(["success"=>false,"error"=>"Fichier introuvable"]);
+        exit;
+    }
+
+    unlink($filePath);
+
+    if (file_exists($filePath . '.meta')) {
+        unlink($filePath . '.meta');
+    }
+
+    echo json_encode(["success"=>true]);
+    exit;
+}
+
+echo json_encode(["success"=>false,"error"=>"Méthode non supportée"]);
