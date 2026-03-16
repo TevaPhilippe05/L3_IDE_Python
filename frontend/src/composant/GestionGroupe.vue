@@ -79,17 +79,20 @@ onMounted(async () => {
 
 async function loadGroups() {
   const res = await fetch(`${API}/groups.php`)
-  groups.value = await res.json()
+  const data = await res.json()
+  groups.value = data.data
 }
 
 async function loadUsers() {
   const res = await fetch(`${API}/users.php`)
-  users.value = await res.json()
+  const data = await res.json()
+  users.value = data.data
 }
 
 async function loadMemberships() {
   const res = await fetch(`${API}/users_groups.php`)
-  memberships.value = await res.json()
+  const data =  await res.json()
+  memberships.value = data.data
 }
 
 function toggleGroup(id) {
