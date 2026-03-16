@@ -1,5 +1,5 @@
 import { ref, nextTick, watch } from "vue"
-import { closeFile, getCodeModele, openFile } from "./editorUtils"
+import { closeFile, getCodeModele, openFile, resetModelDefault } from "./editorUtils"
 import { getFolder, addExtensionPython, addFolder, addFile, deleteFolder, deleteFile, modifyFolder, modifyFile, getFile, addStringBeforeExtension } from "./getData"
 import { refreshRacine } from "./treeUtils"
 import { isFileOpen, updateModel, getFileInListFileOpen } from "./listOpenFilesUtils"
@@ -126,6 +126,7 @@ export const saveAsFile = async (nameFile) => {
             await modifyFile(res.id,nameFileExtenions,codeFile,null) // Ajoute le code dans le fichier        
         }
         await refreshRacine() // met à jour la racine
+        await resetModelDefault() // réinisialise le modèle par défaut de l'éditeur (retire le code)
         const file = await getFile(res.id) // récupère le fichier créé
         openFile(file) // ouvre le fichier dans l'éditeur
     }
@@ -185,10 +186,17 @@ export const cutElement = async(idElement, type) => {
 export const pasteElement = async(idFolder) => {
     menuFolderOpenId.value = false // ferme le menu du dossier
 
+    let res;
+
     if(typeElementCopy.value == typeFile){ // Si l'élément est un fichier
-        await pasteFile(elementCopy.value, idFolder, true)
+        res = await pasteFile(elementCopy.value, idFolder, true)
     }else if(typeElementCopy.value == typeFolder){ // Si l'élément est un répertoire
-        await pasteFolder(elementCopy.value, idFolder, true)
+        res = await pasteFolder(elementCopy.value, idFolder, true)
+    }
+    if(res.success && isCutElement.value){ // on a terminé de couper/coller, on maj les variables
+        isCutElement.value = false
+        isElementCopy.value = false
+        elementCopy.value = false
     }
 
     await refreshRacine() // met à jour la racine
@@ -220,6 +228,8 @@ const pasteFile = async (fileCopy, idFolder, isFilePaste) => {
             await modifyFile(res.id,newName,codeFile,idFolder) // Ajoute le code dans le fichier        
         }
     }
+
+    return res
 }
 
 // Colle un dossier dans un autre dossier
@@ -257,6 +267,8 @@ const pasteFolder = async (folderCopy, idFolder, isFolderParentPaste) => {
             await pasteFolder(folder,res.id,false)
         }
     }
+
+    return res
 }
 
 

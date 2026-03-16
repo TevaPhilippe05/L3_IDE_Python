@@ -117,6 +117,12 @@ export const openDefaultFile = async () =>{
   }
 }
 
+export const resetModelDefault = async() => {
+  // Réinitialise le code contenu dans le modèle par défaut
+  modelDefault.value = await createModeleFile()
+  editorInstance.setModel(modelDefault.value)
+}
+
 
 export const getCodeModele = async () => {
   return editorInstance.getModel().getValue()

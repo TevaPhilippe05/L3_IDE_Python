@@ -15,22 +15,6 @@ $method = $_SERVER["REQUEST_METHOD"];
 
 try {
     switch ($method) {
-        // case "GET":
-        //     if (isset($_GET["id"])) {
-        //         $stmt = $pdo->prepare("SELECT * FROM users WHERE id = :id");
-        //         $stmt->execute(["id" => $_GET["id"]]);
-        //         $user = $stmt->fetch();
-
-        //         if (!$user) {
-        //             responseJson(false, null, "Utilisateur introuvable", 404);
-        //         }
-
-        //         responseJson(true, $user);
-        //     }
-
-        //     $stmt = $pdo->query("SELECT * FROM users ORDER BY id ASC");
-        //     responseJson(true, $stmt->fetchAll());
-        //     break;
 
         case "GET":
 
@@ -43,24 +27,11 @@ try {
                 responseJson(false, null, "Utilisateur introuvable", 404);
             }
 
-            // Création du dossier avant la réponse JSON
             $userDir = SANDBOX_ROOT . '/user_' . $user['id'];
             if (!is_dir($userDir)) {
                 if (!mkdir($userDir, 0777, true)) {
                     responseJson(false, null, "Impossible de créer le dossier utilisateur", 500);
                 }
-            }
-
-            responseJson(true, $user);
-        }
-
-        if (isset($_GET["nom"])) {
-            $stmt = $pdo->prepare("SELECT * FROM users WHERE nom = :nom");
-            $stmt->execute(["nom" => $_GET["nom"]]);
-            $user = $stmt->fetch();
-
-            if (!$user) {
-                responseJson(false, null, "Utilisateur introuvable", 404);
             }
 
             responseJson(true, $user);
