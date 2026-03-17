@@ -30,17 +30,16 @@ try {
         case "POST":
             $data = getJsonInput();
 
-            if (!isset($data["nom"], $data["cle"])) {
-                responseJson(false, null, "Champs requis : nom, cle", 400);
+            if (!isset($data["nom"], $data["cle"], $data["id_constraint"])) {
+                responseJson(false, null, "Champs requis : nom, cle, id_constraint", 400);
             }
 
-            $stmt = $pdo->prepare("
-                INSERT INTO `groups` (nom, cle)
-                VALUES (:nom, :cle)
-            ");
+            $stmt = $pdo->prepare("INSERT INTO `groups` (nom, cle, id_constraint) VALUES (:nom, :cle, :id_constraint)");
+
             $stmt->execute([
                 "nom" => $data["nom"],
-                "cle" => $data["cle"]
+                "cle" => $data["cle"],
+                "id_constraint" => $data["id_constraint"]
             ]);
 
             responseJson(true, [
@@ -52,24 +51,18 @@ try {
         case "PUT":
             $data = getJsonInput();
 
-            if (!isset($data["id"], $data["nom"], $data["cle"])) {
-                responseJson(false, null, "Champs requis : id, nom, cle", 400);
+            if (!isset($data["id"], $data["nom"], $data["cle"], $data["id_constraint"])) {
+                responseJson(false, null, "Champs requis : id, nom, cle, id_constraint", 400);
             }
 
-            $stmt = $pdo->prepare("
-                UPDATE `groups`
-                SET nom = :nom, cle = :cle
-                WHERE id = :id
-            ");
+            $stmt = $pdo->prepare("UPDATE `groups` SET nom = :nom, cle = :cle, id_constraint = :id_constraint WHERE id = :id");
+
             $stmt->execute([
                 "id" => $data["id"],
                 "nom" => $data["nom"],
-                "cle" => $data["cle"]
+                "cle" => $data["cle"],
+                "id_constraint" => $data["id_constraint"]
             ]);
-
-            if ($stmt->rowCount() === 0) {
-                responseJson(false, null, "Aucune modification ou groupe introuvable", 404);
-            }
 
             responseJson(true, ["message" => "Groupe mis à jour"]);
             break;
@@ -81,14 +74,28 @@ try {
                 responseJson(false, null, "Champ requis : id", 400);
             }
 
-            $stmt = $pdo->prepare("DELETE FROM `groups` WHERE id = :id");
-            $stmt->execute(["id" => $data["id"]]);
+            $id = $data["id"];
 
-            if ($stmt->rowCount() === 0) {
+            // Vérifier si le groupe existe
+            $stmt = $pdo->prepare("SELECT id FROM `groups` WHERE id = :id");
+            $stmt->execute(["id" => $id]);
+
+            if (!$stmt->fetch()) {
                 responseJson(false, null, "Groupe introuvable", 404);
             }
 
-            responseJson(true, ["message" => "Groupe supprimé"]);
+            // Supprimer les relations dans users_groups
+            $stmt = $pdo->prepare("DELETE FROM users_groups WHERE id_group = :id");
+            $stmt->execute(["id" => $id]);
+
+            // Supprimer le groupe
+            $stmt = $pdo->prepare("DELETE FROM `groups` WHERE id = :id");
+            $stmt->execute(["id" => $id]);
+
+            responseJson(true, [
+                "message" => "Groupe supprimé"
+            ]);
+
             break;
 
         default:
