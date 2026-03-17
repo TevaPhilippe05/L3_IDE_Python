@@ -42,7 +42,7 @@
           :message="isAutomaticSaveActive ? 'Désactiver la sauvegarde automatique' : 'Activer la sauvegarde automatique'"
           @click="toggleSaveAutomatic()"
           />
-        <button>Thème</button>
+        <!-- <button>Thème</button> -->
         <span>{{ currentUser?.nom }}</span>
         <button @click="seDeconnecter">Déconnexion</button>
       </nav>

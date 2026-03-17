@@ -16,7 +16,7 @@
         <div class="contenuPopupDiv">
 
           <div v-if="saveAsBecauseModified">
-            <p>Votre fichier contient des modifications non enregistrée.</p>
+            <p>Votre fichier contient des modifications non enregistrées.</p>
             <p>Voulez-vous l'enregistrer sous ?</p>
           </div>
 

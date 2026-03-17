@@ -35,11 +35,11 @@
             <li @click.stop="copyElement(file.id, typeFile)">
               Copier
             </li>
-            <li @click.stop="createInputRenameFile">
-              Renommer
-            </li>
             <li  @click.stop="cutElement(file.id, typeFile)">
               Couper
+            </li>
+             <li @click.stop="createInputRenameFile">
+              Renommer
             </li>
             <li @click.stop="openPopupDeleteFile">
               Supprimer

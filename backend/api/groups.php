@@ -1,9 +1,20 @@
 <?php
-/*
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
-*/
+
+// ini_set('display_errors', 1);
+// ini_set('display_startup_errors', 1);
+// error_reporting(E_ALL);
+
+
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Headers: Content-Type, Authorization");
+header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
+header("Content-Type: application/json");
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit();
+}
+
 require_once __DIR__ . "/../config/db.php";
 
 $method = $_SERVER["REQUEST_METHOD"];
@@ -74,13 +85,16 @@ try {
                 responseJson(false, null, "Champ requis : id", 400);
             }
 
-            $id = $data["id"];
+            // Supprimer les memberships
+            $stmt = $pdo->prepare("DELETE FROM users_groups WHERE id_group = :id");
+            $stmt->execute(["id" => $data["id"]]);
 
-            // Vérifier si le groupe existe
-            $stmt = $pdo->prepare("SELECT id FROM `groups` WHERE id = :id");
-            $stmt->execute(["id" => $id]);
+            // Supprimer le groupe
+            $stmt = $pdo->prepare("DELETE FROM `groups` WHERE id = :id");
+            $stmt->execute(["id" => $data["id"]]);
 
-            if (!$stmt->fetch()) {
+
+            if ($stmt->rowCount() === 0) {
                 responseJson(false, null, "Groupe introuvable", 404);
             }
 

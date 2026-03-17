@@ -19,7 +19,7 @@ import { ref } from "vue"
 import { useRouter } from "vue-router"
 import { login } from "../utils/auth"
 import { refreshRacine } from "../utils/treeUtils"
-import { resetEditor } from "../utils/editorUtils"
+import { resetEditor, resetModelDefault } from "../utils/editorUtils"
 
 const API = import.meta.env.VITE_API_URL
 const router = useRouter()
@@ -33,11 +33,12 @@ async function seConnecter() {
         return
     }
     const res = await fetch(`${API}/users.php?nom=${encodeURIComponent(nom.value.trim())}`)
-    const data = await res.json()
-
+    const dataRes = await res.json()
+    const data = dataRes.data
     if (data.id) {
         login(data)
         await resetEditor()
+        await resetModelDefault()
         await refreshRacine()
         router.push('/')
     } else {

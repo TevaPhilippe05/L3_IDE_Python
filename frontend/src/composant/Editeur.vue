@@ -407,6 +407,7 @@ onMounted(async () => {
 
   editor = monaco.editor.create(editorContainer.value, {
     theme: "default",
+    fontFamily: 'Courier New, monospace',
     minimap: { enabled: false },
     quickSuggestions: false,
     suggestOnTriggerCharacters: false,
