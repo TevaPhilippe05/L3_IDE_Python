@@ -41,8 +41,8 @@ try {
         case "POST":
             $data = getJsonInput();
 
-            if (!isset($data["nom"], $data["cle"], $data["id_constraint"])) {
-                responseJson(false, null, "Champs requis : nom, cle, id_constraint", 400);
+            if (!isset($data["nom"], $data["cle"])) {
+                responseJson(false, null, "Champs requis : nom", 400);
             }
 
             $stmt = $pdo->prepare("INSERT INTO `groups` (nom, cle, id_constraint) VALUES (:nom, :cle, :id_constraint)");
@@ -50,7 +50,7 @@ try {
             $stmt->execute([
                 "nom" => $data["nom"],
                 "cle" => $data["cle"],
-                "id_constraint" => $data["id_constraint"]
+                "id_constraint" => $data["id_constraint"] ?? NULL
             ]);
 
             responseJson(true, [
@@ -61,20 +61,31 @@ try {
 
         case "PUT":
             $data = getJsonInput();
-
-            if (!isset($data["id"], $data["nom"], $data["cle"], $data["id_constraint"])) {
-                responseJson(false, null, "Champs requis : id, nom, cle, id_constraint", 400);
+            if (!isset($data["id"])) {
+                responseJson(false, null, "Champ requis : id", 400);
             }
 
-            $stmt = $pdo->prepare("UPDATE `groups` SET nom = :nom, cle = :cle, id_constraint = :id_constraint WHERE id = :id");
+            // Assignation contrainte seulement
+            if (isset($data["id_constraint"]) && !isset($data["nom"])) {
+                $stmt = $pdo->prepare("UPDATE `groups` SET id_constraint = :id_constraint WHERE id = :id");
+                $stmt->execute([
+                    "id" => $data["id"],
+                    "id_constraint" => $data["id_constraint"] ?: null
+                ]);
+                responseJson(true, ["message" => "Contrainte assignée"]);
+            }
 
+            // Mise à jour complète
+            if (!isset($data["nom"], $data["cle"])) {
+                responseJson(false, null, "Champs requis : nom, cle", 400);
+            }
+            $stmt = $pdo->prepare("UPDATE `groups` SET nom = :nom, cle = :cle, id_constraint = :id_constraint WHERE id = :id");
             $stmt->execute([
                 "id" => $data["id"],
                 "nom" => $data["nom"],
                 "cle" => $data["cle"],
-                "id_constraint" => $data["id_constraint"]
+                "id_constraint" => $data["id_constraint"] ?? null
             ]);
-
             responseJson(true, ["message" => "Groupe mis à jour"]);
             break;
 
@@ -97,14 +108,6 @@ try {
             if ($stmt->rowCount() === 0) {
                 responseJson(false, null, "Groupe introuvable", 404);
             }
-
-            // Supprimer les relations dans users_groups
-            $stmt = $pdo->prepare("DELETE FROM users_groups WHERE id_group = :id");
-            $stmt->execute(["id" => $id]);
-
-            // Supprimer le groupe
-            $stmt = $pdo->prepare("DELETE FROM `groups` WHERE id = :id");
-            $stmt->execute(["id" => $id]);
 
             responseJson(true, [
                 "message" => "Groupe supprimé"

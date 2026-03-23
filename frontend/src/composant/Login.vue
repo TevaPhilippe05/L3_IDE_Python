@@ -20,6 +20,7 @@ import { useRouter } from "vue-router"
 import { login } from "../utils/auth"
 import { refreshRacine } from "../utils/treeUtils"
 import { resetEditor, resetModelDefault } from "../utils/editorUtils"
+import { majElementCopy } from "../utils/folderUtils"
 
 const API = import.meta.env.VITE_API_URL
 const router = useRouter()
@@ -39,6 +40,7 @@ async function seConnecter() {
         login(data)
         await resetEditor()
         await resetModelDefault()
+        majElementCopy()
         await refreshRacine()
         router.push('/')
     } else {

@@ -240,3 +240,83 @@ export const addStringBeforeExtension = (fileName,txt) => {
     return addExtensionPython(fileNameModified)
   }
 }
+
+
+// ---------------------------------------------
+// ----------------- Contraintes ---------------
+// ---------------------------------------------
+//Ajoute un groupe de contraintes
+export async function addContraintes(nom_constraint, lvl_contraintes) {
+  try {
+  const res = await fetch(`${API}/constraints.php`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nom_constraint, lvl_constraint:lvl_contraintes })
+  });
+  if (!res.ok) throw new Error(`Erreur : ${res.status}`);
+  return await res.json();
+  }catch(err){
+    console.error("Erreur addContraintes : ", err);
+  }
+}
+
+// Supprime un groupe de contrainte
+export async function deleteContraintes(id_constraint){
+  try{
+    const res = await fetch(`${API}/constraints.php`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id_constraint})
+  });
+  if (!res.ok) throw new Error(`Erreur : ${res.status}`);
+  const data = await res.json();
+  return data;
+  } catch(err){
+    console.error("erreur deleteContraintes :", err);
+  }
+}
+
+// Modifier un groupe de contraintes
+export async function modifyContraintes(id_constraint, nom_constraint, lvl_contraintes){
+  try{
+      const res = await fetch(`${API}/constraints.php`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id_constraint, nom_constraint, lvl_constraint: lvl_contraintes })
+    });
+    if (!res.ok) throw new Error(`Erreur : ${res.status}`);
+    return await res.json();
+  }catch (err){
+    console.error("Erreur modifyContraintes: ", err);
+  }
+}
+
+
+// Renvoie toutes les contraintes
+export async function getAllContraintes() {
+  const res = await fetch(`${API}/constraints.php`, 
+    { method: "GET" }
+  );
+  if (!res.ok) throw new Error(`Erreur : ${res.status}`);
+  const data = await res.json();
+  if (!data.success) throw new Error(`Erreur serveur : ${data.error}`);
+  return data;
+}
+
+// Renvoie les contraintes d'un groupe
+export async function getContraintes(id_constraint) {
+  const res = await fetch(`${API}/constraints.php?id_constraint=${id_constraint}&ts=${Date.now()}`, 
+  { method: "GET" }
+  );
+  if (!res.ok) throw new Error(`Erreur : ${res.status}`);
+
+  const data = await res.json();
+
+  if (!data.success) throw new Error(`Erreur serveur : ${data.error}`);
+  return data;
+}
+
+
+
+
+

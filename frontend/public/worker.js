@@ -1,4 +1,5 @@
 importScripts("https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js");
+importScripts("contraintes.js");
 
 let pyodide;
 let ready = false;
@@ -6,7 +7,6 @@ let ready = false;
 async function init() {
   pyodide = await loadPyodide();
 
-  // Fonction JS appelée depuis Python pour stdout/stderr
   pyodide.globals.set("js_print", (text) => {
     postMessage({
       type: "stdout",
@@ -24,12 +24,19 @@ onmessage = async (e) => {
   if (!ready) return;
 
   const userCode = e.data.code;
+  
+  const codeValide = await pyodide.runPythonAsync(contraintes(userCode, e.data.contraintes));
+  if (codeValide === false) {
+    postMessage({ type: "done" });
+    return;
+  }
+
   const lines = userCode.split("\n");
   const hasRealCode = lines.some(l => l.trim() && !l.trim().startsWith("#"));
 
   const indentedUserCode = hasRealCode
-  ? lines.map(l => "    " + l).join("\n")
-  : "    pass";
+    ? lines.map(l => " " + l).join("\n")
+    : " pass";
 
   const wrappedCode = `
 import sys, traceback
@@ -40,7 +47,6 @@ class JSStdout:
 
     def write(self, text):
         self._buffer += text
-
         while '\\n' in self._buffer:
             line, self._buffer = self._buffer.split('\\n', 1)
             js_print(line + '\\n')
@@ -50,12 +56,11 @@ class JSStdout:
             js_print(self._buffer)
             self._buffer = ""
 
-
 sys.stdout = JSStdout()
 sys.stderr = JSStdout()
 
 try:
-${indentedUserCode.split("\n").map(l => "    " + l).join("\n")}
+${indentedUserCode.split("\n").map(l => " " + l).join("\n")}
 except Exception:
     traceback.print_exc()
 `;
@@ -70,7 +75,6 @@ except Exception:
     });
   }
 };
-
 // -----------------------------------------------------------------
 // Pour les tests execution avec nouveau système fichier
 // Ne pas toucher
@@ -87,7 +91,7 @@ except Exception:
 
 //   // Fonction JS appelée depuis Python pour stdout/stderr
 //   pyodide.globals.set("js_print", (text) => {
-//     postMessage({
+  //     postMessage({
 //       type: "stdout",
 //       data: text
 //     });
@@ -130,7 +134,7 @@ except Exception:
 // }
 
 // onmessage = async (e) => {
-//   if (!ready) return;
+  //   if (!ready) return;
 
 //   const { code, userFiles } = e.data;
 

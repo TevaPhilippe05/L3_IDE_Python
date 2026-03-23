@@ -194,12 +194,16 @@ export const pasteElement = async(idFolder) => {
         res = await pasteFolder(elementCopy.value, idFolder, true)
     }
     if(res.success && isCutElement.value){ // on a terminé de couper/coller, on maj les variables
-        isCutElement.value = false
-        isElementCopy.value = false
-        elementCopy.value = false
+       majElementCopy()
     }
 
     await refreshRacine() // met à jour la racine
+}
+
+export const majElementCopy = () => {
+    isCutElement.value = false
+    isElementCopy.value = false
+    elementCopy.value = false
 }
 
 // colle un fichier dans un dossier

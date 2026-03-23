@@ -39,6 +39,21 @@
             </ul>
           </div>
 
+          <div class="section">
+              <h3>Groupe de contraintes</h3>
+              <select @change="assignConstraints(group.id, $event.target.value)">
+                <option value="">-- Aucune contrainte --</option>
+                <option 
+                  v-for="c in constraints" 
+                  :key="c.id_constraint" 
+                  :value="c.id_constraint"
+                  :selected="c.id_constraint == group.id_constraint"
+                >
+                  {{ c.nom_constraint }}
+                </option>
+              </select>
+            </div>
+
           <!-- Ajouter un utilisateur -->
           <div class="section">
             <h3>Ajouter un utilisateur</h3>
@@ -60,12 +75,14 @@
 
 <script setup>
 import { ref, onMounted } from "vue"
+import {getAllContraintes} from '../utils/getData.js'
 
 const API = import.meta.env.VITE_API_URL
 
 const groups = ref([])
 const users = ref([])
 const memberships = ref([])
+const constraints = ref([])
 
 const openGroupId = ref(null)
 const newNom = ref("")
@@ -73,14 +90,15 @@ const newCle = ref("")
 const createError = ref("")
 const selectedUserId = ref("")
 
+
 onMounted(async () => {
-  await Promise.all([loadGroups(), loadUsers(), loadMemberships()])
+  await Promise.all([loadGroups(), loadUsers(), loadMemberships(), loadConstraints()])
 })
 
 async function loadGroups() {
   const res = await fetch(`${API}/groups.php`)
   const data = await res.json()
-  groups.value = data.data
+  groups.value = data.data 
 }
 
 async function loadUsers() {
@@ -89,10 +107,27 @@ async function loadUsers() {
   users.value = data.data
 }
 
+
 async function loadMemberships() {
   const res = await fetch(`${API}/users_groups.php`)
-  const data =  await res.json()
-  memberships.value = data.data
+  const data = await res.json()
+  memberships.value = data.data  
+}
+
+async function loadConstraints(){
+  const data = await getAllContraintes()
+  if (data && data.success){
+    constraints.value = data.data
+  }
+}
+
+async function assignConstraints(groupId, idConstraint){
+  const res = await fetch(`${API}/groups.php`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: groupId, id_constraint: idConstraint })  })
+  const data = await res.json()
+  if (data.success) await loadGroups()
 }
 
 function toggleGroup(id) {

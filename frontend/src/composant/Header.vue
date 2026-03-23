@@ -32,6 +32,7 @@
       <nav class="nav_centre">
         <RouterLink to="/">Editeur</RouterLink>
         <RouterLink to="/documentation">Documentation</RouterLink>
+        <RouterLink v-if="isEnseignant" to="/contraintes">Gestion des contraintes</RouterLink>
         <RouterLink v-if="isEnseignant" to="/gestion-groupe">Gestion des groupes</RouterLink>
         <RouterLink v-else to="/inscription">Inscription aux groupes</RouterLink>
       </nav>

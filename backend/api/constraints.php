@@ -1,13 +1,20 @@
 <?php
+
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type");
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+http_response_code(200);
+exit();
+}
+
 /*
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 */
 require_once __DIR__ . "/../config/db.php";
-
 $method = $_SERVER["REQUEST_METHOD"];
-
 try {
     switch ($method) {
         case "GET":
@@ -19,8 +26,7 @@ try {
                 if (!$constraint) {
                     responseJson(false, null, "Contrainte introuvable", 404);
                 }
-
-                responseJson(true, $constraint);
+responseJson(true, $constraint);
             }
 
             $stmt = $pdo->query("SELECT * FROM constraints ORDER BY id_constraint ASC");
@@ -77,7 +83,6 @@ try {
             $stmt->execute([
                 "id_constraint" => $data["id_constraint"]
             ]);
-
             if ($stmt->rowCount() === 0) {
                 responseJson(false, null, "Contrainte introuvable", 404);
             }
@@ -92,5 +97,5 @@ try {
             responseJson(false, null, "Méthode non autorisée", 405);
     }
 } catch (PDOException $e) {
-    responseJson(false, null, $e->getMessage(), 500);
+responseJson(false, null, $e->getMessage(), 500);
 }

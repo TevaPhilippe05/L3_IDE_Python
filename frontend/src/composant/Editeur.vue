@@ -73,6 +73,9 @@ import { typeFile, typeTab } from "../utils/folderUtils.js";
 import { getIsModifiedFileActive, listOpenFiles, isFileOpen, getFileActive, moveOpenFile, idFileActive } from "../utils/listOpenFilesUtils.js";
 import TabFile from "./files/TabFile.vue";
 import Tooltip from "./ui/Tooltip.vue";
+import {contraintes_val} from "../utils/contraintesList";
+import {currentUser} from "../utils/auth";
+
 
 const AUTO_SAVE_DELAY = 15000;
 
@@ -264,7 +267,6 @@ const run = async () => {
     return;
   }
 
-
   const fileActive = await getFileActive() // récupère le fichier
   let pathFile = ""
   let extension = ""
@@ -286,7 +288,9 @@ const run = async () => {
 
   isRunning.value = true;
   const code = editor.getValue();
-  worker.postMessage({ code });
+
+  const contraintesEtu = await getConstraintsEtu()
+  worker.postMessage({code, contraintes: contraintesEtu})
 }
 
 // Pour stopper le code
@@ -386,6 +390,26 @@ const onDrop = (event) => {
   }
 };
 
+// ----------------------------------------------------------------
+// ------- appliquer les contraintes spécifiques d'un groupe ------
+// ----------------------------------------------------------------
+const API = import.meta.env.VITE_API_URL;
+
+async function getConstraintsEtu(){
+  const res = await fetch(`${API}/users_groups.php?id_user=${currentUser.value.id}`);
+  const data = await res.json();
+
+  if (!data.success || !data.data || data.data.length === 0) return {};
+
+  const groupe = data.data[0];
+  if (!groupe.id_constraint) return {};
+
+  const contraintes = await fetch(`${API}/constraints.php?id_constraint=${groupe.id_constraint}`);
+  const dataC = await contraintes.json();
+  if (!dataC.success || !dataC.data) return {}
+  
+  return JSON.parse(dataC.data.lvl_constraint)
+};
 
 
 

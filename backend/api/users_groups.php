@@ -22,40 +22,53 @@ $method = $_SERVER["REQUEST_METHOD"];
 
 try {
     switch ($method) {
-        case "GET":
-            if (isset($_GET["id_user"]) && isset($_GET["id_group"])) {
-                $stmt = $pdo->prepare("
-                    SELECT *
-                    FROM users_groups
-                    WHERE id_user = :id_user AND id_group = :id_group
-                ");
-                $stmt->execute([
-                    "id_user" => $_GET["id_user"],
-                    "id_group" => $_GET["id_group"]
-                ]);
-
-                $relation = $stmt->fetch();
-
-                if (!$relation) {
-                    responseJson(false, null, "Relation introuvable", 404);
-                }
-
-                responseJson(true, $relation);
+    case "GET":
+        if (isset($_GET["id_user"]) && isset($_GET["id_group"])) {
+            $stmt = $pdo->prepare("
+                SELECT *
+                FROM users_groups
+                WHERE id_user = :id_user AND id_group = :id_group
+            ");
+            $stmt->execute([
+                "id_user" => $_GET["id_user"],
+                "id_group" => $_GET["id_group"]
+            ]);
+            $relation = $stmt->fetch();
+            if (!$relation) {
+                responseJson(false, null, "Relation introuvable", 404);
             }
+            responseJson(true, $relation);
+        }
 
-            $stmt = $pdo->query("
+        // Récupère les groupes d'un utilisateur avec id_constraints
+        if (isset($_GET["id_user"])) {
+            $stmt = $pdo->prepare("
                 SELECT 
                     ug.id_user,
-                    u.nom AS user_nom,
                     ug.id_group,
-                    g.nom AS group_nom
+                    g.nom AS group_nom,
+                    g.id_constraint
                 FROM users_groups ug
-                JOIN users u ON u.id = ug.id_user
                 JOIN `groups` g ON g.id = ug.id_group
-                ORDER BY ug.id_user ASC, ug.id_group ASC
+                WHERE ug.id_user = :id_user
             ");
+            $stmt->execute(["id_user" => $_GET["id_user"]]);
             responseJson(true, $stmt->fetchAll());
-            break;
+        }
+
+        $stmt = $pdo->query("
+            SELECT 
+                ug.id_user,
+                u.nom AS user_nom,
+                ug.id_group,
+                g.nom AS group_nom
+            FROM users_groups ug
+            JOIN users u ON u.id = ug.id_user
+            JOIN `groups` g ON g.id = ug.id_group
+            ORDER BY ug.id_user ASC, ug.id_group ASC
+        ");
+        responseJson(true, $stmt->fetchAll());
+        break;
 
         case "POST":
             $data = getJsonInput();
