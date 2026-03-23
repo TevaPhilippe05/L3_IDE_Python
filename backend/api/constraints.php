@@ -78,8 +78,10 @@ responseJson(true, $constraint);
                 responseJson(false, null, "Champ requis : id_constraint", 400);
             }
 
-            $stmt = $pdo->prepare("DELETE FROM constraints WHERE id_constraint = :id_constraint");
+            $stmt = $pdo->prepare("UPDATE `groups` SET id_constraint = NULL WHERE id_constraint = :id_constraint");
+            $stmt->execute(["id_constraint" => $data["id_constraint"]]);
 
+            $stmt = $pdo->prepare("DELETE FROM constraints WHERE id_constraint = :id_constraint");
             $stmt->execute([
                 "id_constraint" => $data["id_constraint"]
             ]);
