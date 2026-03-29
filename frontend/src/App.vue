@@ -33,20 +33,23 @@ import { resetEditor, resetModelDefault } from "./utils/editorUtils"
 const AUTH_URL = import.meta.env.VITE_AUTH_URL
 
 const menuFileOpen  = ref(false)
-const validationCAS = ref(false)
+
+// Initialisation synchrone : si un ticket est dans l'URL, on bloque le rendu de Login
+// immédiatement pour éviter qu'il redirige vers CAS avant la validation
+const ticketInitial = new URLSearchParams(window.location.search).get("ticket")
+const validationCAS = ref(!!(ticketInitial && !isLoggedIn.value))
 
 // calcule la largeur de l'éditeur
 const layoutStyle = computed(() => ({
   "--sidebar-width": sidebarWidth.value + 10 + "px"
 }))
 
-// Au chargement : si CAS a redirigé ici avec un ticket, on le valide
+// Validation du ticket
 onMounted(async () => {
   const params = new URLSearchParams(window.location.search)
   const ticket = params.get("ticket")
   if (!ticket || isLoggedIn.value) return
 
-  // Nettoyer le ticket de l'URL immédiatement
   window.history.replaceState({}, document.title, window.location.pathname)
 
   validationCAS.value = true

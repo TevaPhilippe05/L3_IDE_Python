@@ -47,7 +47,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     // Parse du XML de réponse CAS
+    libxml_use_internal_errors(true);
     $xml = simplexml_load_string($xmlRaw);
+    libxml_clear_errors();
     if (!$xml) {
         http_response_code(502);
         echo json_encode(["success" => false, "error" => "Réponse CAS invalide"]);
