@@ -46,49 +46,39 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         exit;
     }
 
-    // Parse du XML de réponse CAS
-    libxml_use_internal_errors(true);
-    $xml = simplexml_load_string($xmlRaw);
-    libxml_clear_errors();
-    if (!$xml) {
-        http_response_code(502);
-        echo json_encode(["success" => false, "error" => "Réponse CAS invalide"]);
-        exit;
-    }
-
-    $ns  = "http://www.yale.edu/tp/cas";
-    $cas = $xml->children($ns);
-
-    if (isset($cas->authenticationFailure)) {
+    // Parse du XML de réponse CAS (regex, évite les problèmes de SimpleXML)
+    if (strpos($xmlRaw, "<cas:authenticationFailure") !== false) {
         http_response_code(401);
         echo json_encode(["success" => false, "error" => "Ticket CAS invalide ou expiré"]);
         exit;
     }
 
-    if (!isset($cas->authenticationSuccess)) {
+    if (strpos($xmlRaw, "<cas:authenticationSuccess") === false) {
         http_response_code(401);
         echo json_encode(["success" => false, "error" => "Authentification CAS échouée"]);
         exit;
     }
 
-    $success = $cas->authenticationSuccess;
-    $uid     = trim((string)$success->user); // login univ
+    // Extraction du login universitaire
+    preg_match('/<cas:user>(.*?)<\/cas:user>/s', $xmlRaw, $m);
+    $uid = trim($m[1] ?? "");
 
-    // Extraction des attributs
+    if (!$uid) {
+        http_response_code(502);
+        echo json_encode(["success" => false, "error" => "Login CAS introuvable dans la réponse"]);
+        exit;
+    }
+
+    // Extraction des attributs (sn, givenName, mail, eduPersonAffiliation…)
     $attrs = [];
-    if (isset($success->attributes)) {
-        foreach ($success->attributes->children($ns) as $key => $val) {
-            $attrs[$key] = trim((string)$val);
-        }
-        foreach ($success->attributes->children() as $key => $val) {
-            $attrs[$key] = $attrs[$key] ?? trim((string)$val);
+    if (preg_match('/<cas:attributes>(.*?)<\/cas:attributes>/s', $xmlRaw, $block)) {
+        preg_match_all('/<cas:(\w+)>(.*?)<\/cas:\1>/s', $block[1], $matches, PREG_SET_ORDER);
+        foreach ($matches as $match) {
+            $attrs[$match[1]] = html_entity_decode(trim($match[2]), ENT_XML1 | ENT_HTML5);
         }
     }
 
-    $nom    = $attrs["sn"]        ?? $attrs["nom"]    ?? "";
-    $prenom = $attrs["givenName"] ?? $attrs["prenom"] ?? "";
-    $affil  = $attrs["eduPersonAffiliation"] ?? $attrs["affiliation"] ?? "";
-
+    $affil      = $attrs["eduPersonAffiliation"] ?? $attrs["affiliation"] ?? "";
     $enseignant = (str_contains($affil, "staff") || str_contains($affil, "faculty")) ? 1 : 0;
 
     try {
