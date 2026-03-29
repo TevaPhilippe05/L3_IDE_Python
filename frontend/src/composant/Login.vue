@@ -35,16 +35,15 @@ async function seConnecter() {
     }
     const res = await fetch(`${API}/users.php?nom=${encodeURIComponent(nom.value.trim())}`)
     const dataRes = await res.json()
-    const data = dataRes.data
-    if (data.id) {
-        login(data)
+    if (dataRes.success && dataRes.data) {
+        login(dataRes.data)
         await resetEditor()
         await resetModelDefault()
         majElementCopy()
         await refreshRacine()
         router.push('/')
     } else {
-        erreur.value = data.error
+        erreur.value = dataRes.error || "Erreur de connexion au serveur."
     }
 }
 </script>

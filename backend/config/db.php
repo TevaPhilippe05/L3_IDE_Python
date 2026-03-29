@@ -1,12 +1,12 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
 
-$host     = "51.255.22.67";
-$dbname   = "db_site_algo";
-$username = "venezaubde";
-$password = "#PITIEZVENEZAUBDE";
+$env = parse_ini_file(__DIR__ . "/../../.env");
 
-
+$host     = $env['DB_HOST'];
+$dbname   = $env['DB_NAME'];
+$username = $env['DB_USER'];
+$password = $env['DB_PASS'];
 
 $options = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
