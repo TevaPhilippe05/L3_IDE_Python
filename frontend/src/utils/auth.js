@@ -14,4 +14,7 @@ export function login(user) {
 export function logout() {
     currentUser.value = null
     localStorage.removeItem("currentUser")
+    if (import.meta.env.VITE_USE_CAS === "true") {
+        window.location.href = "https://cas-usmb.grenet.fr/logout"
+    }
 }
