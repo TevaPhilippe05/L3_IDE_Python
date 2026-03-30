@@ -408,7 +408,14 @@ async function getConstraintsEtu(){
   const dataC = await contraintes.json();
   if (!dataC.success || !dataC.data) return {}
   
-  return JSON.parse(dataC.data.lvl_constraint)
+  const data2 =  JSON.parse(dataC.data.lvl_constraint)
+
+  const result = {};
+  const normalized = {};
+  for (const [key, val] of Object.entries(data2)) {
+    normalized[key] = typeof val === "object" ? val.active : val;
+  }
+  return normalized;
 };
 
 

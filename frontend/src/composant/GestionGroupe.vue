@@ -17,7 +17,11 @@
       <div class="Modification">
         <h2>Détail des contraintes</h2>
         <ul class="contraintes-detail">
-          <li v-for="nom in contraintesDetail" :key="nom">{{ nom }}</li>
+          <li v-for="c in contraintesDetail" 
+          :key="c.nom"
+          :title ="c.description">
+            {{ c.nom }}
+          </li>
           <li v-if="contraintesDetail.length === 0" class="empty-item">Aucune contrainte activée.</li>
         </ul>
         <div class="footer">
@@ -123,6 +127,7 @@
 <script setup>
 import { ref, computed, onMounted } from "vue"
 import { getAllContraintes } from '../utils/getData.js'
+import { contraintes_val } from '../utils/contraintesList.js'
 
 const API = import.meta.env.VITE_API_URL
 
@@ -239,7 +244,15 @@ function voirContraintes(group) {
   if (!contrainte) return
   try {
     const parsed = JSON.parse(contrainte.lvl_constraint)
-    contraintesDetail.value = Object.entries(parsed).filter(([, v]) => v).map(([k]) => k)
+    contraintesDetail.value = Object.entries(parsed)
+      .filter(([, v]) => {
+        const val = typeof v === "object" ? v.active : v
+        return val === true
+      })
+      .map(([k]) => ({
+        nom: k,
+        description: contraintes_val.value[k]?.description ?? ""
+      }))
   } catch { contraintesDetail.value = [] }
   contraintesVues.value = true
 }

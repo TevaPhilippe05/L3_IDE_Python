@@ -26,30 +26,6 @@ function contraintes(code, value_contraintes) {
 
   let checks = "";
 
-  if (value_contraintes.Dictionnaire === true) {
-    checks += `
-        if isinstance(node, ast.Dict):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Utilisation d'un dictionnaire à la ligne {node.lineno}! Comment oses tu !?")`;
-  }
-
-  if (value_contraintes.In === true) {
-    checks += `
-        if isinstance(node, ast.Compare) and any(isinstance(op, ast.In) for op in node.ops):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! 'in' à la ligne {node.lineno}! Comment oses tu !?")`;
-  }
-
-  if (value_contraintes.For === true) {
-    checks += `
-        if isinstance(node, ast.For):
-            ok = False
-            if isinstance(node.iter, ast.Call):
-                if isinstance(node.iter.func, ast.Name):
-                    if node.iter.func.id == 'range':
-                        ok = True
-            if not ok:
-                raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Tu utilises 'in' dans ta boucle for à la ligne {node.lineno}! Comment oses tu !?")`;
-  }
-
   if (value_contraintes.Break === true) {
     checks += `
         if isinstance(node, ast.Break):
@@ -74,10 +50,28 @@ function contraintes(code, value_contraintes) {
             raise SyntaxError(f"PROBLEMMMMMMMME !!!!! del à la ligne {node.lineno}! Comment oses tu !?")`;
   }
 
+  if (value_contraintes.Dictionnaire === true) {
+    checks += `
+        if isinstance(node, ast.Dict):
+            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Utilisation d'un dictionnaire à la ligne {node.lineno}! Comment oses tu !?")`;
+  }
+
   if (value_contraintes.Except === true) {
     checks += `
         if isinstance(node, (ast.ExceptHandler, ast.Try)):
             raise SyntaxError(f"PROBLEMMMMMMMME !!!!! try/except/finally à la ligne {node.lineno}! Comment oses tu !?")`;
+  }
+
+  if (value_contraintes.For === true) {
+    checks += `
+        if isinstance(node, ast.For):
+            ok = False
+            if isinstance(node.iter, ast.Call):
+                if isinstance(node.iter.func, ast.Name):
+                    if node.iter.func.id == 'range':
+                        ok = True
+            if not ok:
+                raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Tu utilises 'in' dans ta boucle for à la ligne {node.lineno}! Comment oses tu !?")`;
   }
 
   if (value_contraintes.From === true) {
@@ -91,11 +85,26 @@ function contraintes(code, value_contraintes) {
         if isinstance(node, ast.Global):
             raise SyntaxError(f"PROBLEMMMMMMMME !!!!! global à la ligne {node.lineno}! Comment oses tu !?")`;
   }
+  
+  if (value_contraintes.If_Boolean === true){
+    checks +=`
+        if isinstance(node, ast.If):
+            test = node.test
+            if not(isinstance(test,ast.Compare) or isinstance(test, ast.BoolOp) or isinstance(test, ast.Call) or (isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not)) or (isinstance(test, ast.Constant) and isinstance(test.value, bool))):                
+                raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Un if ne peut prendre qu'un boolean ! ressaisi toi!")
+    `;
+  }
 
   if (value_contraintes.Import === true) {
     checks += `
         if isinstance(node, ast.Import):
             raise SyntaxError(f"PROBLEMMMMMMMME !!!!! import à la ligne {node.lineno}! Comment oses tu !?")`;
+  }
+
+  if (value_contraintes.In === true) {
+    checks += `
+        if isinstance(node, ast.Compare) and any(isinstance(op, ast.In) for op in node.ops):
+            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! 'in' à la ligne {node.lineno}! Comment oses tu !?")`;
   }
 
   if (value_contraintes.Is === true) {
@@ -116,12 +125,6 @@ function contraintes(code, value_contraintes) {
             raise SyntaxError(f"PROBLEMMMMMMMME !!!!! raise à la ligne {node.lineno}! Comment oses tu !?")`;
   }
 
-  if (value_contraintes.Yield === true) {
-    checks += `
-        if isinstance(node, ast.Yield):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! yield à la ligne {node.lineno}! Comment oses tu !?")`;
-  }
-
   if (value_contraintes.Return === true) {
     checks += `
         if isinstance(node, ast.FunctionDef):
@@ -133,11 +136,19 @@ function contraintes(code, value_contraintes) {
                 raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Ta fonction {node.name} contient {returns} return! Comment oses tu !?")`;
   }
 
+  if (value_contraintes.Yield === true) {
+    checks += `
+        if isinstance(node, ast.Yield):
+            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! yield à la ligne {node.lineno}! Comment oses tu !?")`;
+  }
+
+
+
   // CONTRAINTES DISPONIBLES
   if(value_contraintes.Constant === true){
     checks += `
         if isinstance(node, ast.Constant):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Constant à la ligne {node.lineno}! Comment oses tu !?")`;
+          raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Constant à la ligne {node.lineno}! Comment oses tu !?")`;
   }
 
   if(value_contraintes.Tuple === true){

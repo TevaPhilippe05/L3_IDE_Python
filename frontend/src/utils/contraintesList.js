@@ -3,67 +3,71 @@ import {ref} from "vue";
 export const contraintes_val = ref({
   "Dictionnaire":{
     active : false,
-    description : "je suis un disctionnaire"
+    description : "Interdit l'utilisation des dictionnaires({})."
   },
   "In":{
     active : false,
-    description : "je suis un IN"
+    description : "Interdit l'opérateur 'in' (l'appartenance)."
   },
-  "For":{
+  /*"For":{
     active : false,
-    description : "je suis un FOR"
-  },
+    description : ""
+  },*/
   "Break":{
     active : false,
-    description : "je suis un Break"
+    description : "Interdit l'utilisation de l'instruction break"
   },
   "Class":{
     active : false,
-    description : "je suis une class"
+    description : "Interdit la définition de classes"
   },
   "Continue":{
     active : false,
-    description : "je suis un continue"
+    description : "Interdit l'utilisation de continue"
   },
   "Del":{
     active : false,
-    description : "je suis un del"
+    description : "Interdit l'instruction del"
   },
   "Except":{
     active : false,
-    description : "je suis un except"
+    description : "Interdit la gestion des exceptions"
   },
   "From":{
     active : false,
-    description : "je suis un from"
+    description : "Interdit l'importation ciblée"
   },
   "Global":{
     active : false,
-    description : "je suis un global"
+    description : "Interdit l'utilisation de variables globales"
   },
   "Import":{
     active : false,
-    description : "je suis un import"
+    description : "Interdit les imports"
   },
   "Is":{
     active : false,
-    description : "je suis un is"
+    description : "Interdit l'opérateur is"
   },
   "Lambda":{
     active : false,
-    description : "je suis un lambda"
+    description : "interdit les fonctions anonymes"
   },
   "Raise":{
     active : false,
-    description : "je suis un raise"
+    description : "Interdit de lever des exceptions"
   },
   "Yield":{
     active : false,
-    description : "je suis un yield"
+    description : "Interdit l'utilisation du yield"
   },
   "Return":{
     active : false,
-    description : "je suis un return"
+    description : "Interdit l'utilisation du double return"
+  },
+  "If_Boolean": {
+    active : false,
+    description :"Interdit tout ce qui n'est pas un booléan dans la condition d'une boucle for."
   }
 });
 
