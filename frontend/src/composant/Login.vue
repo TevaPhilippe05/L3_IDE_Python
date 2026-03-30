@@ -2,6 +2,8 @@
     <div class="login_wrapper">
         <div class="login_card">
             <h2>Connexion</h2>
+
+            <!-- Mode local uniquement : formulaire nom -->
             <input
                 v-model="nom"
                 type="text"
@@ -15,18 +17,38 @@
 </template>
 
 <script setup>
-import { ref } from "vue"
+import { ref, onMounted } from "vue"
 import { useRouter } from "vue-router"
 import { login } from "../utils/auth"
 import { refreshRacine } from "../utils/treeUtils"
 import { resetEditor, resetModelDefault } from "../utils/editorUtils"
 import { majElementCopy } from "../utils/folderUtils"
 
-const API = import.meta.env.VITE_API_URL
+const API      = import.meta.env.VITE_API_URL
+const AUTH_URL = import.meta.env.VITE_AUTH_URL
+const useCAS   = import.meta.env.VITE_USE_CAS === "true"
+
 const router = useRouter()
-const nom = ref("")
+const nom    = ref("")
 const erreur = ref("")
 
+// En mode CAS : redirection automatique dès l'affichage du composant
+onMounted(async () => {
+    if (!useCAS) return
+    try {
+        const res  = await fetch(`${AUTH_URL}/cas.php`)
+        const data = await res.json()
+        if (data.success) {
+            window.location.href = data.data.url
+        } else {
+            erreur.value = "Impossible de contacter le serveur CAS."
+        }
+    } catch {
+        erreur.value = "Erreur réseau."
+    }
+})
+
+// Mode local : ancien formulaire
 async function seConnecter() {
     erreur.value = ""
     if (!nom.value.trim()) {
@@ -35,16 +57,15 @@ async function seConnecter() {
     }
     const res = await fetch(`${API}/users.php?nom=${encodeURIComponent(nom.value.trim())}`)
     const dataRes = await res.json()
-    const data = dataRes.data
-    if (data.id) {
-        login(data)
+    if (dataRes.success && dataRes.data) {
+        login(dataRes.data)
         await resetEditor()
         await resetModelDefault()
         majElementCopy()
         await refreshRacine()
-        router.push('/')
+        router.push("/")
     } else {
-        erreur.value = data.error
+        erreur.value = dataRes.error || "Erreur de connexion au serveur."
     }
 }
 </script>
