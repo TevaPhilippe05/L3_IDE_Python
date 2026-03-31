@@ -7,7 +7,7 @@
         v-if="!isRacine && !inputRenameFolderVisible"
         class="repertoire_name" 
         @click="repertoire.ouvert = !repertoire.ouvert"
-        @contextmenu.prevent="openMenuRepertoire($event)"
+        @contextmenu.prevent="openMenuFolder($event)"
         @dragover.prevent="isDragOver = true"
         @dragleave="isDragOver = false"
         :class="{ 'drag-over': isDragOver && !isResizing }"
@@ -112,6 +112,9 @@
             <li @click.stop="createNewFolder">
                 Nouveau dossier
             </li>
+            <!--<li @click.stop="downloadFolderFront(repertoire.id)">
+                Télécharger
+            </li>-->
             <li @click.stop="copyElement(repertoire.id,typeFolder)">
                 Copier
             </li>
@@ -140,7 +143,7 @@
 import { ref, onMounted, onBeforeUnmount, computed } from "vue";
 import { isDescendant, refreshRacine } from '../../utils/treeUtils.js';
 import { cutElement, copyElement, pasteElement, isElementCopy, typeFile, typeFolder, isResizing ,openPopupDeleteElement, onDragStart, renameElement, menuFolderOpenId, createElement, menuFileOpenId, createInputRenameElement, openMenuElement, createNewElement } from '../../utils/folderUtils.js'
-import { modifyFile, modifyFolder } from '../../utils/getData.js';
+import { downloadFolder, modifyFile, modifyFolder } from '../../utils/getData.js';
 import File from "./File.vue"
 
 const props = defineProps({
@@ -199,7 +202,7 @@ const createNewFile = () => {
 }
 
 // Ouvre le menu du répertoire courant
-const openMenuRepertoire = (event) => {
+const openMenuFolder = (event) => {
     openMenuElement(event,repertoire.id,menuFolderOpenId,repX,repY,menuFileOpenId,typeFolder)
 }
 
@@ -218,6 +221,11 @@ const renameFolder = () => {
     renameElement(typeFolder,inputRenameFolder,inputRenameFolderVisible,repertoire,idParent)
 }
 
+// Pour télécharger le dossier dans l'ordinateur de l'utilisateur
+const downloadFolderFront = (folderId) => {
+    closeMenu()
+    downloadFolder(folderId)
+}
 
 // se déclanche quand on dépose un fichier ou dossier sur un dossier
 const  onDrop = async (event, targetRepertoire) => {

@@ -16,7 +16,7 @@ export let racine = reactive({
   folders: []
 });
 
-// initialise la racine avec les données de la db
+// initialise la racine avec les données du serveur
 getTree().then(tree => {
   fermerTousLesDossiers(tree)
   tree.ouvert = true

@@ -32,6 +32,9 @@
     class="menuRepertoire"
     :style="{top:fileY + 'px', left:fileX + 'px'}">
         <ul>
+            <!--<li @click.stop="downloadFileFront(file.id)">
+              Télécharger
+            </li>-->
             <li @click.stop="copyElement(file.id, typeFile)">
               Copier
             </li>
@@ -55,7 +58,7 @@
 import { openFile } from '../../utils/editorUtils';
 import { cutElement, copyElement, typeFile, isResizing, openPopupDeleteElement, onDragStart, renameElement, menuFolderOpenId, menuFileOpenId, openMenuElement, createInputRenameElement} from '../../utils/folderUtils'
 import { ref, onMounted, onBeforeUnmount } from "vue";
-
+import { getFileBlob, downloadFileBlob } from '../../utils/getData';
 
 const { file, repertoireParent } = defineProps({
     file: Object,
@@ -96,6 +99,13 @@ const renameFile = () => {
 const closeMenu = () => {
   menuFileOpenId.value = null;
 };
+
+// télécharge le fichier sur l'ordinateur de l'utilsiateur
+const downloadFileFront = async (idFile) => {
+  closeMenu()
+  const { blob, fileName } = await getFileBlob(idFile)
+  downloadFileBlob(blob, fileName)
+}
 
 // click souris
 const handleClickOutside = (event) => {

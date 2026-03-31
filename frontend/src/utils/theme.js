@@ -19,11 +19,16 @@ export const setupTheme = () => {
         [/\b(print|len|range|input|int|float|str|list|dict|set|tuple|sum|min|max|abs|sorted|zip|enumerate)\b/, 'function.base'],
 
         // reste 
-        [/""".*"""/, 'comment2'],
+        // [/"""(?:.|\n)*?"""/, 'comment2'],
+        [/"""/, { token: 'comment2', next: '@multilineComment' }],
         [/[a-zA-Z_]\w*/, 'identifier'],
         [/\d+/, 'number'],
         [/(".*?")|'.*?'/, 'string'],
         [/#.*$/, 'comment'],
+    ],
+    multilineComment: [
+        [/"""/, { token: 'comment2', next: '@pop' }],
+        [/./, 'comment2']
     ]
   }
   });

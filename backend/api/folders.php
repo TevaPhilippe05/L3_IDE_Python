@@ -2,9 +2,17 @@
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE");
 header("Access-Control-Allow-Headers: Content-Type");
-header("Content-Type: application/json");
+// header("Content-Type: application/json");
+header("Access-Control-Expose-Headers: Content-Disposition");
+
 
 define('SANDBOX_ROOT', __DIR__ . '/../sandbox');
+
+
+
+// ------------------------------------
+// --------- FONCTIONS UTILES ---------
+// ------------------------------------
 
 // Génère un id unique
 function generateUUID() {
@@ -125,6 +133,12 @@ function buildTreeWithFiles($path, $userRoot) {
     return $result;
 }
 
+
+
+// ---------------------------------------
+// --------- DONNÉES NECESSAIRES ---------
+// ---------------------------------------
+
 $method = $_SERVER['REQUEST_METHOD'];
 $input = json_decode(file_get_contents("php://input"), true);
 if (!$input) $input = $_POST;
@@ -144,8 +158,19 @@ if (!is_dir($userRoot)) {
 }
 
 ensureFolderId($userRoot);
+
+
+
+
+// -----------------------------
+// --------- RÉCUPÉRER ---------
+// -----------------------------
+
+
 if ($method === 'GET') {
     $folderId = $_GET['id'] ?? null;
+    $download = isset($_GET['download']);
+    $userName = $_GET['user_name'] ?? '';
 
     if (!$folderId) {
         echo json_encode(["success" => false, "error" => "ID du dossier manquant"]);
@@ -159,10 +184,74 @@ if ($method === 'GET') {
         exit;
     }
 
+    // pour télécharger le dossier
+    if ($download) {
+        $zipPath = sys_get_temp_dir() . '/' . uniqid() . '.zip';
+
+        if($userName != ""){ // si le dossier téléchargé est la racine, on prend le nom de l'utilisateur comme nom pour le dossier zippé
+            $zipName = $userName . '.zip';
+            $folderBaseName = $userName ;
+        }else{
+            $zipName = basename($folderPath) . '.zip';
+            $folderBaseName = basename($folderPath);
+        }
+
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== TRUE) {
+            http_response_code(500);
+            exit("Impossible de créer le ZIP");
+        }
+
+        $files = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($folderPath, RecursiveDirectoryIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::LEAVES_ONLY
+        );
+
+
+        foreach ($files as $file) {
+            if (!$file->isDir()) {
+                $filePath = $file->getRealPath();
+                if (str_ends_with($filePath, '.meta')) continue;
+                $folderBaseNameTmp = basename($folderPath);
+
+                // chemin relatif avec dossier parent
+                $path_tmp = ($pos = strrpos($filePath, $folderBaseNameTmp . '\\')) !== false
+                    ? substr($filePath, $pos + strlen($folderBaseNameTmp . '\\'))
+                    : '';
+                $relativePath = $folderBaseName . '/' . str_replace('\\', '/', $path_tmp);
+                
+
+                // $relativePath = $folderBaseName . '/' . str_replace('\\', '/', substr($filePath, strlen(dirname($folderPath) . DIRECTORY_SEPARATOR)));
+                $zip->addFile($filePath, $relativePath);
+            }
+        }
+
+        $zip->close();
+
+        header("Content-Type: application/zip");
+        header("Content-Disposition: attachment; filename=\"$zipName\"");
+        header("Content-Length: " . filesize($zipPath));
+        header("Access-Control-Expose-Headers: Content-Disposition");
+
+        readfile($zipPath);
+        unlink($zipPath);
+        exit;
+    }
+
+    
+
+
+    // Renvoie le dossier sous forme d'arbre contenant ses sous dossiers et sous fichiers
     $tree = buildTreeWithFiles($folderPath, $userRoot);
     echo json_encode($tree, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
     exit;
 }
+
+
+
+// -------------------------
+// --------- CRÉER ---------
+// -------------------------
 
 // Crée un dossier en fonction de l'id du user, d'un nom, et de son dossier parent
 if ($method === 'POST') {
@@ -192,6 +281,12 @@ if ($method === 'POST') {
     ]);
     exit;
 }
+
+
+
+// ----------------------------
+// --------- MODIFIER ---------
+// ----------------------------
 
 // Modifie un dossier
 if ($method === 'PUT') {
@@ -238,6 +333,12 @@ if ($method === 'PUT') {
     exit;
 }
 
+
+
+// -----------------------------
+// --------- SUPPRIMER ---------
+// -----------------------------
+
 // Supprime un dossier
 if ($method === 'DELETE') {
 
@@ -257,5 +358,10 @@ if ($method === 'DELETE') {
     echo json_encode(["success"=>true]);
     exit;
 }
+
+
+// --------------------------
+// --------- ERREUR ---------
+// --------------------------
 
 echo json_encode(["success"=>false,"error"=>"Méthode non supportée"]);

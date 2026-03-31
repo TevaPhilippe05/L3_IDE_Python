@@ -113,6 +113,51 @@ export async function getFolder(folderId) {
 }
 
 
+export async function downloadFolder(folderId, user_name="") {
+  try {
+    // Récupération du dossier ZIP
+    const res = await fetch(
+      `${API}/folders.php?user_id=${user_id.value}&id=${folderId}&download=1&user_name=${user_name}`
+    );
+
+    if (!res.ok) throw new Error(`Erreur : ${res.status}`);
+
+    const blob = await res.blob();
+
+    // Récupération du nom depuis le header
+    const contentDisposition = res.headers.get("Content-Disposition");
+
+    let fileName = "dossier.zip";
+
+    if (contentDisposition) {
+      const utfMatch = contentDisposition.match(/filename\*=UTF-8''(.+)/);
+      const asciiMatch = contentDisposition.match(/filename="(.+)"/);
+
+      if (utfMatch) {
+        fileName = decodeURIComponent(utfMatch[1]);
+      } else if (asciiMatch) {
+        fileName = asciiMatch[1];
+      }
+    }
+      
+
+    // Création d'un lien temporaire pour télécharger
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+
+    // Nettoyage
+    a.remove();
+    window.URL.revokeObjectURL(url);
+
+  } catch (err) {
+    console.error("Erreur lors du téléchargement :", err);
+  }
+}
+
 
 
 
@@ -185,7 +230,7 @@ export async function modifyFile( id, nom,contenu,parent){
 
 
 
-// Renvoie un fichier
+// Renvoie les informations d'un fichier
 export async function getFile(fileId) {
 
   const res = await fetch(
@@ -204,6 +249,44 @@ export async function getFile(fileId) {
   return data;
 }
 
+// Renvoie directement le fichier
+export async function getFileBlob(fileId) {
+
+  const res = await fetch(
+    `${API}/files.php?user_id=${user_id.value}&id=${fileId}&download=1`
+  );
+
+  if (!res.ok) throw new Error(`Erreur : ${res.status}`);
+
+  const blob = await res.blob();
+
+  // récupérer le nom du fichier
+  const contentDisposition = res.headers.get("Content-Disposition");
+  let fileName = "fichier";
+
+  if (contentDisposition) {
+    const match = contentDisposition.match(/filename="(.+)"/);
+    if (match) fileName = match[1];
+  }
+
+  return { blob, fileName };
+}
+
+// télécharge le fichier
+export function downloadFileBlob(blob, fileName = "fichier") {
+
+  const url = window.URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+
+  document.body.appendChild(a);
+  a.click();
+
+  a.remove();
+  window.URL.revokeObjectURL(url);
+}
 
 
 

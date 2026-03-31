@@ -88,6 +88,14 @@ export const closeFile = async (idFile, openPopupUnsavedChangesFile=true) => {
   }
 }
 
+// demande ) l'utilisateur s'il veut sauvegarder les fichiers ouverts modifiés avant de se déconnecter
+export const closeAllFileOpen = async()=> {
+
+  for(const i in listOpenFiles.value){
+    await verificationSauvegarde(listOpenFiles.value[i].id)
+  }
+}
+
 // Change le code affiché dans l'éditeur
 export const setCodeEditor = async (file) => { 
   if (editorInstance) {

@@ -8,18 +8,30 @@
         <img src="/rss/file_icone.png"/>
       </button>
 
-      <!-- <div  :style="{ visibility: showButton ? 'visible' : 'hidden' }" class="menu_wrapper">
-      <button @click="menuOuvert = !menuOuvert" class="icone_button">
-        <img src="/rss/menu_icone.png"/>
-      </button>
-
-      <div v-if="menuOuvert" class="menu">
+      <!--<div  
+        :style="{ visibility: showButton ? 'visible' : 'hidden' }" 
+        class="menu_wrapper"
+        >
+        <button 
+          @click="menuHeaderOpen = !menuHeaderOpen" 
+          class="icone_button"
+          ref="buttonMenuHeader"
+        >
+          <img src="/rss/menu_icone.png"/>
+        </button>
+      <div 
+        v-if="menuHeaderOpen"  
+        class="menuRepertoire"
+        ref="menuHeader"
+        >
         <ul>
-          <li>Importer</li>
-          <li>Exporter</li>
+          <li @click.stop="downloadFolderRoot()">
+            Télécharger le dossier racine
+          </li>
+          <li>. . .</li>
         </ul>
       </div>
-    </div> -->
+    </div>-->
 
     <button 
       :style="{ visibility: showButton ? 'visible' : 'hidden' }" 
@@ -58,11 +70,13 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from "vue";
+import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { useRoute, useRouter } from 'vue-router';
 import { currentUser, logout, isEnseignant } from "../utils/auth"
-import { fullScreenActive, saveFile, isAutomaticSaveActive, toggleSaveAutomatic  } from "../utils/editorUtils";
+import { fullScreenActive, saveFile, isAutomaticSaveActive, toggleSaveAutomatic, closeAllFileOpen  } from "../utils/editorUtils";
 import { idFileActive, getFileActive } from "../utils/listOpenFilesUtils";
+import { downloadFolder } from "../utils/getData";
+import { racine } from "../utils/treeUtils";
 import Sidebar from "./layout/Sidebar_repertoire.vue"
 import Tooltip from "./ui/Tooltip.vue";
 
@@ -71,8 +85,10 @@ const props = defineProps({
   menuFileOpen: Boolean
 });
 
-const menuOuvert = ref(false);
-const menuFileOpen = ref(false);
+const menuHeaderOpen = ref(false)
+const menuFileOpen = ref(false)
+const menuHeader = ref(null)
+const buttonMenuHeader = ref(null)
 
 const emit = defineEmits(['menu_sidebar'])
 
@@ -81,7 +97,8 @@ const actionSidebar = () => {
   emit('menu_sidebar', menuFileOpen.value)
 }
 
-function seDeconnecter() {
+async function seDeconnecter() {
+    await closeAllFileOpen()
     closeSideBar()
     logout()
     router.push('/')
@@ -118,11 +135,51 @@ const closeSideBar = () => {
   emit('menu_sidebar', false)
 }
 
+// ferme le menu file du header
+const closeMenu = () => {
+    menuHeaderOpen.value = false;
+};
+
+// Pour télécharger le dossier racine dans l'ordinateur de l'utilisateur
+const downloadFolderRoot = () => {
+  const rootId = racine.id
+  closeMenu()
+  downloadFolder(rootId,currentUser.value.nom)
+}
+
 // Surveille si le fichier ouvert actif est modifié ou non
 const isModifiedFileActive = computed(() => {
   const file = getFileActive()
   return file ? file.isModified : false
 })
+
+// surveille le click gauche de la souris
+const handleClickOutside = (event) => {
+
+  // Si l'utilisateur clique ailleurs que sur le menu file du header , on ferme le menu
+  if (menuHeader.value && !menuHeader.value.contains(event.target) && buttonMenuHeader.value && !buttonMenuHeader.value.contains(event.target)) {
+    closeMenu()
+  }
+};
+
+// surveille le click droit de la souris
+const handleContextmenukOutside = (event) => {
+
+  // Si l'utilisateur clique ailleurs que sur le menu file du header , on ferme le menu
+  if (menuHeader.value && !menuHeader.value.contains(event.target)) {
+    closeMenu()
+  }
+};
+
+onMounted(() => {
+    document.addEventListener('click', handleClickOutside); 
+    document.addEventListener('contextmenu', handleContextmenukOutside);
+});
+
+onBeforeUnmount(() => {
+    document.removeEventListener('click', handleClickOutside);
+    document.removeEventListener('contextmenu', handleContextmenukOutside);
+});
 
 </script>
 
@@ -163,7 +220,7 @@ header {
   position: relative;
 }
 
-.menu {
+.menuHeader {
   position: absolute;
   top : 0;
   left:100%;

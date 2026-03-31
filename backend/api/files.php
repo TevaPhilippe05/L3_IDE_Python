@@ -3,8 +3,15 @@ header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE");
 header("Access-Control-Allow-Headers: Content-Type");
 header("Content-Type: application/json");
+header("Access-Control-Expose-Headers: Content-Disposition");
 
 define('SANDBOX_ROOT', __DIR__ . '/../sandbox');
+
+
+// ------------------------------------
+// --------- FONCTIONS UTILES ---------
+// ------------------------------------
+
 
 function generateUUID() {
     return bin2hex(random_bytes(16));
@@ -91,7 +98,12 @@ function findFileById($basePath, $id) {
     }
 
     return null;
-}
+} 
+
+
+// ---------------------------------------
+// --------- DONNÉES NECESSAIRES ---------
+// ---------------------------------------
 
 $method = $_SERVER['REQUEST_METHOD'];
 $input = json_decode(file_get_contents("php://input"), true);
@@ -111,9 +123,18 @@ if (!is_dir($userRoot)) {
     exit;
 }
 
+
+
+
+// -----------------------------
+// --------- RÉCUPÉRER ---------
+// -----------------------------
+
+
 if ($method === 'GET') {
 
     $id = $_GET['id'] ?? null;
+    $download = isset($_GET['download']);
 
     if (!$id) {
         echo json_encode(["success"=>false,"error"=>"ID manquant"]);
@@ -126,6 +147,26 @@ if ($method === 'GET') {
         echo json_encode(["success"=>false,"error"=>"Fichier introuvable"]);
         exit;
     }
+
+    // Pour récupérer directement le fichier
+     if ($download) {
+        if (!file_exists($filePath)) {
+            http_response_code(404);
+            echo "Fichier introuvable";
+            exit;
+        }
+
+        header('Content-Description: File Transfer');
+        header('Content-Type: application/octet-stream');
+        header('Content-Disposition: attachment; filename="' . basename($filePath) . '"');
+        header('Content-Length: ' . filesize($filePath));
+        header('Cache-Control: no-cache');
+
+        readfile($filePath);
+        exit;
+    }
+
+    // Pour récupérer uniquement les informations du fichiers
 
     // chemin du fichier sans le dossier user_X
     $relativePath = ltrim(str_replace($userRoot, '', $filePath), DIRECTORY_SEPARATOR);
@@ -142,6 +183,12 @@ if ($method === 'GET') {
     ]);
     exit;
 }
+
+
+
+// -------------------------
+// --------- CRÉER ---------
+// -------------------------
 
 if ($method === 'POST') {
 
@@ -174,6 +221,11 @@ if ($method === 'POST') {
     ]);
     exit;
 }
+
+
+// ---------------------------
+// ---------MODIFIER ---------
+// ---------------------------
 
 if ($method === 'PUT') {
 
@@ -232,6 +284,10 @@ if ($method === 'PUT') {
     exit;
 }
 
+// -----------------------------
+// --------- SUPPRIMER ---------
+// -----------------------------
+
 if ($method === 'DELETE') {
 
     $id = $input['id'] ?? null;
@@ -257,5 +313,10 @@ if ($method === 'DELETE') {
     echo json_encode(["success"=>true]);
     exit;
 }
+
+
+// --------------------------
+// --------- ERREUR ---------
+// --------------------------
 
 echo json_encode(["success"=>false,"error"=>"Méthode non supportée"]);
