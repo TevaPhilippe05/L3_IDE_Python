@@ -215,7 +215,7 @@ const indexListFileOf = (file) => {
 }
 
 // Renvoie l'extension d'un fichier
-const getExtension = (nameFile) => {
+export const getExtension = (nameFile) => {
   const indexExtension = nameFile.lastIndexOf('.');   // Cherche l'extension du nom du fichier
   return nameFile.slice(indexExtension);
 }

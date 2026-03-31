@@ -8,7 +8,7 @@
         <img src="/rss/file_icone.png"/>
       </button>
 
-      <!--<div  
+      <div  
         :style="{ visibility: showButton ? 'visible' : 'hidden' }" 
         class="menu_wrapper"
         >
@@ -21,17 +21,19 @@
         </button>
       <div 
         v-if="menuHeaderOpen"  
-        class="menuRepertoire"
+        class="menuRepertoire menuHeader"
         ref="menuHeader"
         >
         <ul>
           <li @click.stop="downloadFolderRoot()">
-            Télécharger le dossier racine
+            Exporter le dossier racine
           </li>
-          <li>. . .</li>
+          <li @click.stop="importFile()">
+            Importer un fichier
+          </li>
         </ul>
       </div>
-    </div>-->
+    </div>
 
     <button 
       :style="{ visibility: showButton ? 'visible' : 'hidden' }" 
@@ -66,6 +68,7 @@
       v-if="!fullScreenActive"
       :menuFileOpen="menuFileOpen"
     />
+    <ImportPopUp/>
 
 </template>
 
@@ -77,8 +80,10 @@ import { fullScreenActive, saveFile, isAutomaticSaveActive, toggleSaveAutomatic,
 import { idFileActive, getFileActive } from "../utils/listOpenFilesUtils";
 import { downloadFolder } from "../utils/getData";
 import { racine } from "../utils/treeUtils";
+import { openPopupImportFile } from "../utils/popupUtils";
 import Sidebar from "./layout/Sidebar_repertoire.vue"
 import Tooltip from "./ui/Tooltip.vue";
+import ImportPopUp from "./popup/ImportPopUp.vue";
 
 
 const props = defineProps({
@@ -145,6 +150,12 @@ const downloadFolderRoot = () => {
   const rootId = racine.id
   closeMenu()
   downloadFolder(rootId,currentUser.value.nom)
+}
+
+// Pour importer un fichier sur le serveur depuis l'ordinateur de l'utilisateur
+const importFile = () => {
+  closeMenu()
+  openPopupImportFile()
 }
 
 // Surveille si le fichier ouvert actif est modifié ou non
@@ -221,13 +232,7 @@ header {
 }
 
 .menuHeader {
-  position: absolute;
-  top : 0;
-  left:100%;
-  background: #eee;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
-  border-radius: 6px;
-  z-index: 1000;
+  width: 190px;
 }
 
 ul {

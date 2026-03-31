@@ -3,7 +3,9 @@ const API = import.meta.env.VITE_API_URL;
 import { ref, computed } from "vue";
 import { currentUser } from "./auth"
 export const user_id = computed(() => currentUser.value?.id ?? null)
-//export const user_id = ref(1)
+
+
+
 
 // --------------------------------------------
 // ------------------- TREE -------------------
@@ -184,6 +186,33 @@ export async function addFile(nomTmp, parent = null) {
     return data;
   } catch (err) {
     console.error("Erreur addFolder :", err);
+  }
+}
+
+// Télécharge/Import un fichier réel
+export async function addFileUpload(file, parent = null) {
+  try {
+    const formData = new FormData()
+
+    formData.append("file", file)
+    formData.append("user_id", user_id.value)
+
+    if (parent) {
+      formData.append("parent", parent)
+    }
+
+    const res = await fetch(`${API}/files.php`, {
+      method: "POST",
+      body: formData
+    })
+
+    if (!res.ok) throw new Error(`Erreur : ${res.status}`)
+
+    const data = await res.json()
+    return data
+
+  } catch (err) {
+    console.error("Erreur addFileUpload :", err)
   }
 }
 

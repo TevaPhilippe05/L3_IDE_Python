@@ -3,7 +3,7 @@
 <Teleport to="body">
 
 
-    <div v-if="popUpUnsavedChangesFileIsOpen" class="overlay" @click="closePopupUnsavedChangesFile(false)"> <!-- Fond noir -->
+    <div v-if="popupUnsavedChangesFileIsOpen" class="overlay" @click="closePopupUnsavedChangesFile(false)"> <!-- Fond noir -->
       <div class="popup" @click.stop> <!-- popup -->
 
         <div class="headerPopup">
@@ -16,7 +16,7 @@
         <div class="contenuPopup">
             <img src="/rss/info_blue_icone.png"/>
             <div class="textePopupDelete">
-                <p>Le fichier '{{ potentionFileSave.nom }}' contient des modifications non enregistrées ?</p>
+                <p>Le fichier '{{ potentialFileSave.nom }}' contient des modifications non enregistrées ?</p>
                 <p>Voulez-vous sauvegarder avant de quitter ?</p>
             </div>
         </div>
@@ -37,11 +37,12 @@
 
 <script setup>
 import { onMounted,onBeforeUnmount } from "vue";
-import { popUpUnsavedChangesFileIsOpen, closePopupUnsavedChangesFile, potentionFileSave } from '../../utils/folderUtils'
+import {  } from '../../utils/folderUtils'
 import { saveFile } from "../../utils/editorUtils";
+import { potentialFileSave, popupUnsavedChangesFileIsOpen,  closePopupUnsavedChangesFile} from "../../utils/popupUtils";
 
 const saveFileAndClosePopup = async () => {
-    await saveFile(potentionFileSave.value.id)
+    await saveFile(potentialFileSave.value.id)
     closePopupUnsavedChangesFile(true)
 }
 
@@ -50,12 +51,12 @@ const saveFileAndClosePopup = async () => {
 function keyboardShortcut(e) {
 
   //pour supprimer le fichier
-  if ( e.key === "Enter" && popUpUnsavedChangesFileIsOpen.value) {
+  if ( e.key === "Enter" && popupUnsavedChangesFileIsOpen.value) {
     e.preventDefault()
     saveFileAndClosePopup()
   }
   
-  if(e.key === "Escape" && popUpUnsavedChangesFileIsOpen.value){
+  if(e.key === "Escape" && popupUnsavedChangesFileIsOpen.value){
     e.preventDefault()
     closePopupUnsavedChangesFile(false) // ferme la popup sans fermer le fichier
   }

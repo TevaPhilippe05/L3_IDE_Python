@@ -112,9 +112,9 @@
             <li @click.stop="createNewFolder">
                 Nouveau dossier
             </li>
-            <!--<li @click.stop="downloadFolderFront(repertoire.id)">
-                Télécharger
-            </li>-->
+            <li @click.stop="downloadFolderFront(repertoire.id)">
+                Exporter
+            </li>
             <li @click.stop="copyElement(repertoire.id,typeFolder)">
                 Copier
             </li>
@@ -142,8 +142,9 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed } from "vue";
 import { isDescendant, refreshRacine } from '../../utils/treeUtils.js';
-import { cutElement, copyElement, pasteElement, isElementCopy, typeFile, typeFolder, isResizing ,openPopupDeleteElement, onDragStart, renameElement, menuFolderOpenId, createElement, menuFileOpenId, createInputRenameElement, openMenuElement, createNewElement } from '../../utils/folderUtils.js'
+import { cutElement, copyElement, pasteElement, isElementCopy, typeFile, typeFolder, isResizing, onDragStart, renameElement, menuFolderOpenId, createElement, menuFileOpenId, createInputRenameElement, openMenuElement, createNewElement } from '../../utils/folderUtils.js'
 import { downloadFolder, modifyFile, modifyFolder } from '../../utils/getData.js';
+import { openPopupDeleteElement } from "../../utils/popupUtils.js";
 import File from "./File.vue"
 
 const props = defineProps({

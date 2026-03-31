@@ -3,7 +3,7 @@
 <Teleport to="body">
 
 
-    <div v-if="popUpDeleteisOpen" class="overlay" @click="closePopupDeleteElement"> <!-- Fond noir -->
+    <div v-if="popupDeleteIsOpen" class="overlay" @click="closePopupDeleteElement"> <!-- Fond noir -->
       <div class="popup" @click.stop> <!-- popup -->
 
         <div class="headerPopup">
@@ -38,7 +38,8 @@
 
 <script setup>
 import { onMounted,onBeforeUnmount, computed } from "vue";
-import { popUpDeleteisOpen, deleteElement, closePopupDeleteElement, potentialDeleteElement, typePotentialDeleteElement, typeFolder } from '../../utils/folderUtils'
+import { deleteElement, potentialDeleteElement, typePotentialDeleteElement, typeFolder } from '../../utils/folderUtils'
+import { popupDeleteIsOpen, closePopupDeleteElement } from "../../utils/popupUtils";
 
 const totalElements = computed(() => {
   if (!potentialDeleteElement.value) return 0
@@ -66,7 +67,7 @@ const nbElementFolder = (folders) => {
 function keyboardShortcut(e) {
 
   //pour supprimer le fichier
-  if ( e.key === "Enter" && popUpDeleteisOpen.value) {
+  if ( e.key === "Enter" && popupDeleteIsOpen.value) {
     e.preventDefault()
     deleteElement()
   }

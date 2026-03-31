@@ -1,8 +1,9 @@
 import { shallowRef, ref, toRaw, nextTick } from "vue"
 import { modifyFile } from "./getData";
-import { openPopupSaveAsFile, verificationSauvegarde } from "./folderUtils";
-import { createModeleFile, isFileOpenInEditor, listOpenFiles, idFileActive, setIsModified, getIsModifiedFileActive } from "./listOpenFilesUtils";
+import { verificationSauvegarde } from "./popupUtils"; 
+import { createModeleFile, isFileOpenInEditor, listOpenFiles, idFileActive, setIsModified, getIsModifiedFileActive, getExtension } from "./listOpenFilesUtils";
 import { getVersionFileActive, deleteFileListFilesOpen, isFileOpen, getFileInListFileOpen, addEndListOpenFiles, setFileOpen, getSavedVersionFileActive } from "./listOpenFilesUtils";
+import { openPopupSaveAsFile } from "./popupUtils";
 
 
 let editorInstance = null; // Instance de l'éditeur
@@ -36,7 +37,7 @@ export function initEditorUtils({ editor }) {
 
 // Ouvre un fichier
 export const openFile = async (file) => {
-  if(idFileActive.value != file.id && file.id != null){ // Si le fichier n'est pas déjà actif
+  if(idFileActive.value != file.id && file.id != null && isFileExtensionValide(file.nom)){ // Si le fichier n'est pas déjà actif
 
     if(modelDefault.value != null){
           const code = await getCodeModele()
@@ -70,8 +71,8 @@ export const closeFile = async (idFile, openPopupUnsavedChangesFile=true) => {
   if(idFile != null){
     if(isAutomaticSaveActive.value){ // si la sauvegarde automatique est activée
        await saveFile(idFile) // on sauvegarde le fichier avant de le fermer
-    }else{ // On demande à l'utilisateur de sauvegarder le fichier si besoin
-        const confirmFileClose = await verificationSauvegarde(idFile, openPopupUnsavedChangesFile) // on attend que l'utilisateur fasse son choix avant de continuer
+    }else if(openPopupUnsavedChangesFile){ // On demande à l'utilisateur de sauvegarder le fichier uniquement si le fichier n'est pas en train d'être supprimé
+        const confirmFileClose = await verificationSauvegarde(idFile) // on attend que l'utilisateur fasse son choix avant de continuer
         if(!confirmFileClose) return
     }
   }
@@ -205,3 +206,36 @@ export const togglefullScreen = async (editor) => {
     editor.layout();    // pour forcer monaco à recalculer la taille de l'éditeur
   }
 }
+
+
+
+// ------------------------------------------------------
+// --------------- VERIFICATION EXTENSION ---------------
+// ------------------------------------------------------
+
+const isFileExtensionValide = (fileName) => {
+  const extension = getExtension(fileName)
+  return allowedExtensions.includes(extension)
+}
+
+// Listes des extensions autorisées pour ouvrir un fichier dans l'IDE
+const allowedExtensions = [
+  // Fichiers texte généraux
+  '.txt', '.md', '.log', '.cfg', '.ini', '.env', '.csv', '.tex',
+
+  // Fichiers de code
+  '.js', '.ts', '.py', '.c', '.cpp', '.h', '.java', '.cs', '.go', 
+  '.rb', '.php', '.rs', '.swift', '.kt', '.m', '.r', '.jl', '.dart',
+
+  // Fichiers Web
+  '.html', '.htm', '.css', '.scss', '.sass', '.less', '.json', '.xml', '.yml', '.yaml',
+
+  // Scripts / automatisation
+  '.sh', '.bat', '.cmd', '.ps1',
+
+  // Bases de données / données
+  '.sql', '.mdx',
+
+  // Autres scripts et fichiers texte spécifiques
+  '.make', '.dockerfile', '.gradle', '.gitignore', '.gitattributes'
+];

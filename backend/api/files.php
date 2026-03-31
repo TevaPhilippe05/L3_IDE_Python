@@ -100,6 +100,23 @@ function findFileById($basePath, $id) {
     return null;
 } 
 
+// Renvoie un nom de fichier unique (ajoute (1) si le nom de fichier est déjà utilisé )
+function getUniqueName($path) {
+    $info = pathinfo($path);
+    $dir = $info['dirname'];
+    $name = $info['filename'];
+    $ext = isset($info['extension']) ? '.' . $info['extension'] : '';
+
+    $i = 1;
+    $newPath = $path;
+
+    while (file_exists($newPath)) {
+        $newPath = $dir . DIRECTORY_SEPARATOR . $name . " ($i)" . $ext;
+        $i++;
+    }
+
+    return $newPath;
+}
 
 // ---------------------------------------
 // --------- DONNÉES NECESSAIRES ---------
@@ -148,7 +165,7 @@ if ($method === 'GET') {
         exit;
     }
 
-    // Pour récupérer directement le fichier
+    // Pour récupérer directement le fichier sous forme de fichier
      if ($download) {
         if (!file_exists($filePath)) {
             http_response_code(404);
@@ -192,6 +209,50 @@ if ($method === 'GET') {
 
 if ($method === 'POST') {
 
+    // Pour télécharger un fichier
+    if(!empty($_FILES['file'])){
+
+        $file = $_FILES['file'];
+
+        $nom = basename($file['name']);
+        $parentId = $_POST['parent'] ?? null;
+
+        $parentPath = $parentId
+            ? findFolderById($userRoot, $parentId)
+            : $userRoot;
+
+        if (!$parentPath) {
+            echo json_encode(["success"=>false,"error"=>"Parent introuvable"]);
+            exit;
+        }
+
+        $newPath = getUniqueName($parentPath . DIRECTORY_SEPARATOR . $nom);
+
+        if (file_exists($newPath)) {
+            echo json_encode(["success"=>false,"error"=>"Fichier déjà existant"]);
+            exit;
+        }
+
+        if (move_uploaded_file($file['tmp_name'], $newPath)) {
+
+            $newId = ensureFileId($newPath);
+
+            echo json_encode([
+                "success" => true,
+                "id" => $newId
+            ]);
+        } else {
+            echo json_encode([
+                "success"=>false,
+                "error"=>"Upload échoué",
+                "debug"=>$file
+            ]);
+        }
+
+        exit;
+    }
+
+    // Pour créer un fichier à partir d'un nom, d'un contenu et d'un dossier parent
     $nom = $input['nom'] ?? 'NouveauFichier.txt';
     $contenu = $input['contenu'] ?? '';
     $parentId = $input['parent'] ?? null;

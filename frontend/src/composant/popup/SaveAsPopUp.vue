@@ -3,7 +3,7 @@
 <Teleport to="body">
 
 
-    <div v-if="popUpSaveAsIsOpen" class="overlay" @click="closePopupSaveAsFile"> <!-- Fond noir -->
+    <div v-if="popupSaveAsIsOpen" class="overlay" @click="closePopupSaveAsFile"> <!-- Fond noir -->
       <div class="popup" @click.stop> <!-- popup -->
 
         <div class="headerPopup">
@@ -50,12 +50,13 @@
 
 <script setup>
 import { onMounted,onBeforeUnmount, ref, watch, nextTick } from "vue";
-import { popUpSaveAsIsOpen, closePopupSaveAsFile, saveAsFile, saveAsBecauseModified } from '../../utils/folderUtils'
+import { saveAsFile } from '../../utils/folderUtils'
+import {saveAsBecauseModified,  popupSaveAsIsOpen, closePopupSaveAsFile } from "../../utils/popupUtils";
 
 const inputSaveAs = ref(null)
 const fileName = ref("")
 
-watch(popUpSaveAsIsOpen, async (newVal) => {
+watch(popupSaveAsIsOpen, async (newVal) => {
   if (newVal) {
     await nextTick()
     inputSaveAs.value?.focus()
@@ -76,12 +77,12 @@ const saveAsAux = () => {
 function keyboardShortcut(e) {
 
   //pour enregistrer sous le fichier
-  if ( e.key === "Enter" && popUpSaveAsIsOpen.value) {
+  if ( e.key === "Enter" && popupSaveAsIsOpen.value) {
     e.preventDefault()
     saveAsAux()
   }
 
-   if(e.key === "Escape" && popUpSaveAsIsOpen.value){
+   if(e.key === "Escape" && popupSaveAsIsOpen.value){
     e.preventDefault()
     closePopupSaveAsFile()  // ferme la popup sans enregistrer sous
   }
