@@ -79,7 +79,7 @@
           @click.stop>
 
           <button class="btnModifier" @click="modifier(groupe)">Modifier</button>
-          <button class="btnSupprimer" @click="supprimer(groupe.id_constraint)">Supprimer</button>
+          <button class="btnSupprimer" @click="demanderSuppression(groupe)">Supprimer</button>
         </div>
       </div>
 
@@ -96,6 +96,27 @@
     </div>
 
   </div>
+
+  <Teleport to="body">
+    <div v-if="contraintegASupprimer" class="overlay" @click="annulerSuppression">
+      <div class="popup" @click.stop>
+        <div class="headerPopup">
+          <p>Respect Algo</p>
+          <button @click="annulerSuppression"><img src="/rss/close_icone.png" /></button>
+        </div>
+        <div class="contenuPopup">
+          <img src="/rss/info_blue_icone.png" />
+          <div class="textePopupDelete">
+            <p>Êtes-vous sûr(e) de vouloir supprimer "{{ contraintegASupprimer.nom_constraint }}" ?</p>
+          </div>
+        </div>
+        <div class="footerPopup">
+          <button @click="confirmerSuppression" class="buttonDefault">Supprimer définitivement</button>
+          <button @click="annulerSuppression">Annuler</button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
@@ -109,6 +130,7 @@ const modifierActivate = ref(false)
 const groupContraintesName = ref('')
 const idGroupe = ref(null)
 const ouvertConstraint = ref(null)
+const contraintegASupprimer = ref(null)
 const recherche = ref('')
 const selectedActifsConstraintes = ref([])
 const selectedInactifsConstraintes = ref([])
@@ -306,12 +328,18 @@ async function saveForm() {
   }
 }
 
-async function supprimer(id_constraint) {
-  const ok = confirm('Supprimer ce groupe ?')
-  let data = null
-  if (ok) {
-    data = await deleteContraintes(id_constraint)
-  }
+function demanderSuppression(groupe) {
+  contraintegASupprimer.value = groupe
+}
+
+function annulerSuppression() {
+  contraintegASupprimer.value = null
+}
+
+async function confirmerSuppression() {
+  const id = contraintegASupprimer.value.id_constraint
+  contraintegASupprimer.value = null
+  const data = await deleteContraintes(id)
   if (data?.success) {
     chargerGroupes()
   }

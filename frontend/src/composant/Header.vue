@@ -58,6 +58,9 @@
           @click="toggleSaveAutomatic()"
           />
         <!-- <button>Thème</button> -->
+        <button v-if="isSuperuser" @click="toggleRole" class="btn-toggle-role">
+          {{ isEnseignant ? 'Vue élève' : 'Vue enseignant' }}
+        </button>
         <span>{{ currentUser?.nom }}</span>
         <button @click="seDeconnecter">Déconnexion</button>
       </nav>
@@ -75,7 +78,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { useRoute, useRouter } from 'vue-router';
-import { currentUser, logout, isEnseignant } from "../utils/auth"
+import { currentUser, logout, isEnseignant, isSuperuser, toggleRole } from "../utils/auth"
 import { fullScreenActive, saveFile, isAutomaticSaveActive, toggleSaveAutomatic, closeAllFileOpen  } from "../utils/editorUtils";
 import { idFileActive, getFileActive } from "../utils/listOpenFilesUtils";
 import { downloadFolder } from "../utils/getData";
@@ -248,7 +251,13 @@ li {
   margin-bottom: 6px;
 }
 
-
-
+.btn-toggle-role {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  border: 1px solid #999;
+  border-radius: 4px;
+  background: white;
+  cursor: pointer;
+}
 
 </style>
