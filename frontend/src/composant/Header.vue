@@ -62,7 +62,7 @@
           {{ isEnseignant ? 'Vue élève' : 'Vue enseignant' }}
         </button>
         <span>{{ currentUser?.nom }}</span>
-        <button @click="seDeconnecter">Déconnexion</button>
+        <button @click="seDeconnecter" :disabled="isLoggingOut">Déconnexion</button>
       </nav>
 
     </header>
@@ -94,6 +94,7 @@ const props = defineProps({
 });
 
 const menuHeaderOpen = ref(false)
+const isLoggingOut = ref(false)
 const menuFileOpen = ref(false)
 const menuHeader = ref(null)
 const buttonMenuHeader = ref(null)
@@ -106,6 +107,8 @@ const actionSidebar = () => {
 }
 
 async function seDeconnecter() {
+    if (isLoggingOut.value) return
+    isLoggingOut.value = true
     await closeAllFileOpen()
     closeSideBar()
     logout()
