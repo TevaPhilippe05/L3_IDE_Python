@@ -86,7 +86,7 @@
             <span class="group-nom">{{ group.nom }}</span>
             <span class="group-cle">Clé : <strong>{{ group.cle }}</strong></span>
           </div>
-            <button class="btn-delete" @click.stop="deleteGroup(group.id)">Supprimer</button>
+            <button class="btn-delete" @click.stop="demanderSuppression(group.id)">Supprimer</button>
         </div>
 
         <div v-if="openGroupId === group.id" class="group-body">
@@ -122,6 +122,27 @@
       </div>
     </div>
   </div>
+
+  <Teleport to="body">
+    <div v-if="groupeASupprimer" class="overlay" @click="annulerSuppression">
+      <div class="popup" @click.stop>
+        <div class="headerPopup">
+          <p>Respect Algo</p>
+          <button @click="annulerSuppression"><img src="/rss/close_icone.png" /></button>
+        </div>
+        <div class="contenuPopup">
+          <img src="/rss/info_blue_icone.png" />
+          <div class="textePopupDelete">
+            <p>Êtes-vous sûr(e) de vouloir supprimer "{{ groupeASupprimer.nom }}" ?</p>
+          </div>
+        </div>
+        <div class="footerPopup">
+          <button @click="confirmerSuppression" class="buttonDefault">Supprimer définitivement</button>
+          <button @click="annulerSuppression">Annuler</button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
@@ -141,6 +162,7 @@ const newNom = ref("")
 const newCle = ref("")
 const createError = ref("")
 const selectedUserId = ref("")
+const groupeASupprimer = ref(null)
 
 const contraintesVues = ref(false)
 const contraintesDetail = ref([])
@@ -335,8 +357,17 @@ async function createGroup() {
   }
 }
 
-async function deleteGroup(id) {
-  if (!confirm('Supprimer ce groupe ?')) return
+function demanderSuppression(id) {
+  groupeASupprimer.value = groups.value.find(g => g.id === id) ?? null
+}
+
+function annulerSuppression() {
+  groupeASupprimer.value = null
+}
+
+async function confirmerSuppression() {
+  const id = groupeASupprimer.value.id
+  groupeASupprimer.value = null
   const res = await fetch(`${API}/groups.php`, {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
