@@ -81,6 +81,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $affil      = $attrs["eduPersonAffiliation"] ?? $attrs["affiliation"] ?? "";
     $enseignant = (str_contains($affil, "staff") || str_contains($affil, "faculty")) ? 1 : 0;
 
+    // Superutilisateurs : enseignant géré manuellement, pas écrasé par le CAS
+    $superusers = ["cagnonle", "palancac", "ramelje", "ferraris", "fauconch", "laminiec", "struffic", "philipte"];
+
     try {
         $stmt = $pdo->prepare("SELECT * FROM users WHERE nom = ?");
         $stmt->execute([$uid]);
@@ -99,7 +102,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");
             $stmt->execute([$userId]);
             $user = $stmt->fetch();
-        } else {
+        } else if (!in_array($uid, $superusers)) {
             $stmt = $pdo->prepare("UPDATE users SET enseignant = ? WHERE id = ?");
             $stmt->execute([$enseignant, $user["id"]]);
             $user["enseignant"] = $enseignant;
