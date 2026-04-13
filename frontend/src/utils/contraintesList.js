@@ -1,18 +1,6 @@
 import {ref} from "vue";
 
 export const contraintes_val = ref({
-  "Dictionnaire":{
-    active : false,
-    description : "Interdit l'utilisation des dictionnaires({})."
-  },
-  "In":{
-    active : false,
-    description : "Interdit l'opérateur 'in' (l'appartenance)."
-  },
-  /*"For":{
-    active : false,
-    description : ""
-  },*/
   "Break":{
     active : false,
     description : "Interdit l'utilisation de l'instruction break"
@@ -29,6 +17,10 @@ export const contraintes_val = ref({
     active : false,
     description : "Interdit l'instruction del"
   },
+  "Dictionnaire":{
+    active : false,
+    description : "Interdit l'utilisation des dictionnaires({})."
+  },
   "Except":{
     active : false,
     description : "Interdit la gestion des exceptions"
@@ -41,10 +33,23 @@ export const contraintes_val = ref({
     active : false,
     description : "Interdit l'utilisation de variables globales"
   },
+  "For_in":{
+    active : false,
+    description : "Interdit l'utilisation d'un IN dans uen boucle for"
+  },
+  "If_Boolean": {
+    active : false,
+    description :"Interdit tout ce qui n'est pas un booléan dans la condition d'une boucle for."
+  },
+
   "Import":{
     active : false,
     description : "Interdit les imports"
   },
+  /*"In":{
+    active : false,
+    description : "Interdit l'opérateur 'in' (l'appartenance)."
+  },*/
   "Is":{
     active : false,
     description : "Interdit l'opérateur is"
@@ -57,18 +62,16 @@ export const contraintes_val = ref({
     active : false,
     description : "Interdit de lever des exceptions"
   },
-  "Yield":{
-    active : false,
-    description : "Interdit l'utilisation du yield"
-  },
   "Return":{
     active : false,
     description : "Interdit l'utilisation du double return"
   },
-  "If_Boolean": {
+  "Yield":{
     active : false,
-    description :"Interdit tout ce qui n'est pas un booléan dans la condition d'une boucle for."
+    description : "Interdit l'utilisation du yield"
   }
+
+
 });
 
 

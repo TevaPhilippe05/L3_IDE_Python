@@ -62,7 +62,7 @@ function contraintes(code, value_contraintes) {
             raise SyntaxError(f"PROBLEMMMMMMMME !!!!! try/except/finally à la ligne {node.lineno}! Comment oses tu !?")`;
   }
 
-  if (value_contraintes.For === true) {
+  if (value_contraintes.For_in === true) {
     checks += `
         if isinstance(node, ast.For):
             ok = False
