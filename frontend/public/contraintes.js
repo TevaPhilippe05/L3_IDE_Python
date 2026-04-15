@@ -21,10 +21,15 @@ function gererCodePython(code) {
   return res;
 }
 
+
 function contraintes(code, value_contraintes) {
   const codeOk = gererCodePython(code);
 
   let checks = "";
+
+  checks += `
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Un appel à une méthode python ?!")`;
 
   if (value_contraintes.Break === true) {
     checks += `
@@ -85,16 +90,14 @@ function contraintes(code, value_contraintes) {
         if isinstance(node, ast.Global):
             raise SyntaxError(f"PROBLEMMMMMMMME !!!!! global à la ligne {node.lineno}! Comment oses tu !?")`;
   }
-  
-  if (value_contraintes.If_Boolean === true){
-    checks +=`
-        if isinstance(node, ast.If):
-            test = node.test
-            if not(isinstance(test,ast.Compare) or isinstance(test, ast.BoolOp) or isinstance(test, ast.Call) or (isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not)) or (isinstance(test, ast.Constant) and isinstance(test.value, bool))):                
-                raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Un if ne peut prendre qu'un boolean ! ressaisi toi!")
-    `;
-  }
 
+  if (value_contraintes.If_Boolean === true) {
+    checks += `
+        if isinstance(node, ast.If):
+            if not estBooleen(node.test):
+                raise SyntaxError("PROBLEMMMMMMMME !!!!! Un if ne peut prendre qu'un boolean ! ressaisi toi!")`;
+}
+  
   if (value_contraintes.Import === true) {
     checks += `
         if isinstance(node, ast.Import):
@@ -142,6 +145,12 @@ function contraintes(code, value_contraintes) {
             raise SyntaxError(f"PROBLEMMMMMMMME !!!!! yield à la ligne {node.lineno}! Comment oses tu !?")`;
   }
 
+    if (value_contraintes.Yield === true) {
+    checks += `
+        if isinstance(node, ast.Yield):
+            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! yield à la ligne {node.lineno}! Comment oses tu !?")`;
+  }
+
 
 
   // CONTRAINTES DISPONIBLES
@@ -183,6 +192,19 @@ function contraintes(code, value_contraintes) {
 
   return `
 import ast
+
+def estBooleen(node):
+    if isinstance(node, (ast.Compare, ast.Call)):
+        return True
+    if isinstance(node, ast.Constant):
+        return isinstance(node.value, bool)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+        return estBooleen(node.operand)
+    if isinstance(node, ast.BoolOp):
+        return all(estBooleen(v) for v in node.values)
+    return False
+
+
 estOk = True
 
 def verifier_contraintes(code):

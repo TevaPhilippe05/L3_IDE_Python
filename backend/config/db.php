@@ -3,10 +3,16 @@ header('Content-Type: application/json; charset=utf-8');
 
 $env = parse_ini_file(__DIR__ . "/../../.env");
 
-$host     = $env['DB_HOST'];
-$dbname   = $env['DB_NAME'];
-$username = $env['DB_USER'];
-$password = $env['DB_PASS'];
+// $host     = $env['DB_HOST'];
+// $dbname   = $env['DB_NAME'];
+// $username = $env['DB_USER'];
+// $password = $env['DB_PASS'];
+
+
+$host     = "localhost";
+$dbname = "db_site_algo";
+$username = "root";
+$password = "";
 
 $options = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,

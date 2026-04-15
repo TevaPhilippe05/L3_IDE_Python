@@ -15,18 +15,26 @@
           <div class="colonne">
 
             <h3>Contraintes activées</h3>
-            <ul>
+
+            <div v-for = "(noms, categorie) in contrainteByCategorie(contraintesActives)" :key="categorie">
+              <div class = "categorieHeader" @click="toggleCategorie('actif', categorie)">
+              {{categorie}}
+              <span> {{categorieOuverte.actif[categorie] !== false ? '▲' : '▼' }}</span>
+            </div>
+            <ul v-if="categorieOuverte.actif[categorie] !== false">
               <li
-                v-for="(val, name) in contraintesActives"
+                v-for="name in noms"
                 :key="name"
                 :class="{ selected: selectedActifsConstraintes.includes(name) }"
-                :title = "val.description"
+                :title = "copieContraintes[name]?.description"
                 @click="ActiveContraintes(name)"
               >
                 {{ name }}
               </li>
             </ul>
           </div>
+        </div>
+
 
           <div class="btnContraintes">
             <button @click="retirer" :disabled="selectedActifsConstraintes.length === 0">Retirer</button>
@@ -40,17 +48,24 @@
               placeholder="Chercher une contrainte"
               class="search"
             />
-            <ul>
+
+            <div v-for = "(noms, categorie) in contrainteByCategorie(contraintesInactives)" :key="categorie">
+              <div class = "categorieHeader" @click="toggleCategorie('inactif', categorie)">
+              {{categorie}}
+              <span> {{categorieOuverte.inactif[categorie] !== false ? '▲' : '▼' }}</span>
+            </div>
+            <ul v-if="categorieOuverte.inactif[categorie] !== false">
               <li
-                v-for="(val, name) in contraintesInactivesFiltres"
+                v-for="name in noms"
                 :key="name"
                 :class="{ selected: selectedInactifsConstraintes.includes(name) }"
-                :title="val.description"
+                :title="copieContraintes[name]?.description"
                 @click="InactiveContraintes(name)"
               >
                 {{ name }}
               </li>
             </ul>
+          </div>
           </div>
         </div>
 
@@ -135,11 +150,12 @@ const recherche = ref('')
 const selectedActifsConstraintes = ref([])
 const selectedInactifsConstraintes = ref([])
 const copieContraintes = ref({})
+const categorieOuverte = reactive({actif:{}, inactif:{}})
 
 
 function initCopie() {
   copieContraintes.value = Object.keys(contraintes_val.value).reduce((tab, key) =>{
-    tab[key] = {active: false, description : contraintes_val.value[key].description}
+    tab[key] = {active: false, description : contraintes_val.value[key].description, categorie: contraintes_val.value[key].categorie}
     return tab
   }, {})
 }
@@ -178,7 +194,7 @@ const contraintesInactivesFiltres = computed(() => {
       res[k] = v
     }
   }
-  return res
+  return res.sort()
 })
 
 
@@ -203,6 +219,29 @@ function InactiveContraintes(name) {
   }
 }
 
+function contrainteByCategorie(contraintes){
+  const groupes = {}
+  for (const[nom,val] of Object.entries(contraintes)){
+    const categorie = val.categorie
+    if (groupes[categorie] === undefined){
+      groupes[categorie]=[]
+    }
+    groupes[categorie].push(nom)
+  }
+  for(const categorie in groupes){
+    groupes[categorie].sort()
+  }
+  return groupes
+}
+
+function toggleCategorie(col, categorie){
+  if(categorieOuverte[col][categorie] === undefined){
+    categorieOuverte[col][categorie]= false
+  }
+  else{
+    categorieOuverte[col][categorie] = !categorieOuverte[col][categorie]
+  }
+}
 
 function ajouter() {
   let select = selectedInactifsConstraintes.value;
@@ -345,6 +384,7 @@ async function confirmerSuppression() {
   }
 }
 
+
 onMounted(chargerGroupes)
 </script>
 
@@ -382,8 +422,10 @@ h1 { margin-bottom: 20px; }
   background: white;
   border-radius: 10px;
   padding: 30px;
-  width: 700px;
+  width: 900px;
   max-width: 95vw;
+  height: 720px;        
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -414,8 +456,9 @@ h1 { margin-bottom: 20px; }
   display: flex;
   flex-direction: column;
   gap: 8px;
+  height: 500px;        
+  overflow-y: auto;    
 }
-
 .colonne h3 {
   margin: 0;
   font-size: 1rem;
@@ -563,6 +606,19 @@ h1 { margin-bottom: 20px; }
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.categorieHeader {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: #f5f5f5;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #444;
+  user-select: none;
 }
 
 </style>
