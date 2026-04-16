@@ -1,6 +1,6 @@
 const API = import.meta.env.VITE_API_URL;
 
-import { ref, computed } from "vue";
+import { computed } from "vue";
 import { currentUser } from "./auth"
 export const user_id = computed(() => currentUser.value?.id ?? null)
 
@@ -318,6 +318,51 @@ export function downloadFileBlob(blob, fileName = "fichier") {
 }
 
 
+
+
+// ---------------------------------------------
+// ------------------- GROUPES ----------------
+// ---------------------------------------------
+
+// Renvoie tous les groupes
+export async function getAllGroups() {
+  const res = await fetch(`${API}/groups.php`, { method: "GET" })
+  if (!res.ok) throw new Error(`Erreur : ${res.status}`)
+  const data = await res.json()
+  if (!data.success) throw new Error(`Erreur serveur : ${data.error}`)
+  return data
+}
+
+// Renvoie les groupes d'un utilisateur (avec nom du groupe et id_constraint)
+export async function getUserGroups(userId) {
+  const res = await fetch(`${API}/users_groups.php?id_user=${userId}`, { method: "GET" })
+  if (!res.ok) throw new Error(`Erreur : ${res.status}`)
+  const data = await res.json()
+  if (!data.success) throw new Error(`Erreur serveur : ${data.error}`)
+  return data
+}
+
+// Inscrit un utilisateur dans un groupe
+export async function joinGroup(userId, groupId) {
+  const res = await fetch(`${API}/users_groups.php`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id_user: userId, id_group: groupId })
+  })
+  if (!res.ok) throw new Error(`Erreur : ${res.status}`)
+  return await res.json()
+}
+
+// Désinscrit un utilisateur d'un groupe
+export async function leaveGroup(userId, groupId) {
+  const res = await fetch(`${API}/users_groups.php`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id_user: userId, id_group: groupId })
+  })
+  if (!res.ok) throw new Error(`Erreur : ${res.status}`)
+  return await res.json()
+}
 
 
 // ---------------------------------------------

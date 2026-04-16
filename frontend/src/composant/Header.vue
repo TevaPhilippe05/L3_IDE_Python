@@ -57,6 +57,24 @@
           :message="isAutomaticSaveActive ? 'Désactiver la sauvegarde automatique' : 'Activer la sauvegarde automatique'"
           @click="toggleSaveAutomatic()"
           />
+        <!-- Sélecteur de groupe (étudiant seulement) -->
+        <div v-if="!isEnseignant && mesGroupes.length > 0" class="group-selector-wrapper" ref="groupSelectorWrapper">
+          <button class="btn-group-selector" @click="groupSelectorOpen = !groupSelectorOpen">
+            {{ groupeActif ? groupeActif.group_nom : 'Aucun groupe' }}
+            <span class="caret">▾</span>
+          </button>
+          <div v-if="groupSelectorOpen" class="group-dropdown">
+            <div
+              v-for="g in mesGroupes"
+              :key="g.id_group"
+              class="group-dropdown-item"
+              :class="{ active: activeGroupId === g.id_group }"
+              @click="choisirGroupe(g.id_group)"
+            >
+              {{ g.group_nom }}
+            </div>
+          </div>
+        </div>
         <!-- <button>Thème</button> -->
         <button v-if="isSuperuser" @click="toggleRole" class="btn-toggle-role">
           {{ isEnseignant ? 'Vue élève' : 'Vue enseignant' }}
@@ -78,10 +96,11 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { useRoute, useRouter } from 'vue-router';
-import { currentUser, logout, isEnseignant, isSuperuser, toggleRole } from "../utils/auth"
+import { currentUser, logout, isEnseignant, isSuperuser, toggleRole, activeGroupId, setActiveGroup } from "../utils/auth"
 import { fullScreenActive, saveFile, isAutomaticSaveActive, toggleSaveAutomatic, closeAllFileOpen  } from "../utils/editorUtils";
 import { idFileActive, getFileActive } from "../utils/listOpenFilesUtils";
 import { downloadFolder } from "../utils/getData";
+import { mesGroupes, chargerMesGroupes } from "../utils/groupsStore";
 import { racine } from "../utils/treeUtils";
 import { openPopupImportFile } from "../utils/popupUtils";
 import Sidebar from "./layout/Sidebar_repertoire.vue"
@@ -92,6 +111,28 @@ import ImportPopUp from "./popup/ImportPopUp.vue";
 const props = defineProps({
   menuFileOpen: Boolean
 });
+
+// --- Sélecteur de groupe ---
+const groupSelectorOpen = ref(false)
+const groupSelectorWrapper = ref(null)
+
+const groupeActif = computed(() =>
+  mesGroupes.value.find(g => g.id_group === activeGroupId.value) ?? mesGroupes.value[0] ?? null
+)
+
+function choisirGroupe(id) {
+  setActiveGroup(id)
+  groupSelectorOpen.value = false
+}
+
+const closeGroupSelector = (event) => {
+  if (groupSelectorWrapper.value && !groupSelectorWrapper.value.contains(event.target)) {
+    groupSelectorOpen.value = false
+  }
+}
+
+// Recharge si le rôle change (superuser bascule vue élève/enseignant)
+watch(isEnseignant, () => chargerMesGroupes())
 
 const menuHeaderOpen = ref(false)
 const isLoggingOut = ref(false)
@@ -127,6 +168,8 @@ watch(
     if (oldPath === '/' && newPath !== '/') {
       closeSideBar()
     }
+    // Recharge les groupes quand on revient de /inscription
+    if (oldPath === '/inscription') chargerMesGroupes()
   }
 )
 
@@ -189,12 +232,15 @@ const handleContextmenukOutside = (event) => {
 };
 
 onMounted(() => {
-    document.addEventListener('click', handleClickOutside); 
+    document.addEventListener('click', handleClickOutside);
+    document.addEventListener('click', closeGroupSelector);
     document.addEventListener('contextmenu', handleContextmenukOutside);
+    chargerMesGroupes();
 });
 
 onBeforeUnmount(() => {
     document.removeEventListener('click', handleClickOutside);
+    document.removeEventListener('click', closeGroupSelector);
     document.removeEventListener('contextmenu', handleContextmenukOutside);
 });
 
@@ -261,6 +307,56 @@ li {
   border-radius: 4px;
   background: white;
   cursor: pointer;
+}
+
+.group-selector-wrapper {
+  position: relative;
+}
+
+.btn-group-selector {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  border: 1px solid #999;
+  border-radius: 4px;
+  background: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.caret {
+  font-size: 0.7rem;
+  color: #555;
+}
+
+.group-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  min-width: 160px;
+  z-index: 200;
+  overflow: hidden;
+}
+
+.group-dropdown-item {
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.group-dropdown-item:hover {
+  background: #f0f0f0;
+}
+
+.group-dropdown-item.active {
+  font-weight: 700;
+  background: #e8f4e8;
 }
 
 </style>
