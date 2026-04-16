@@ -79,7 +79,19 @@
         <button v-if="isSuperuser" @click="toggleRole" class="btn-toggle-role">
           {{ isEnseignant ? 'Vue élève' : 'Vue enseignant' }}
         </button>
-        <span>{{ currentUser?.nom }}</span>
+        <span
+          class="username-wrapper"
+          @mouseenter="casTooltipVisible = true"
+          @mouseleave="casTooltipVisible = false"
+        >
+          {{ currentUser?.nom }}
+          <div v-if="casTooltipVisible && casAttrs" class="cas-tooltip">
+            <div v-for="(val, key) in casAttrs" :key="key" class="cas-tooltip-row">
+              <span class="cas-key">{{ key }}</span>
+              <span class="cas-val">{{ val }}</span>
+            </div>
+          </div>
+        </span>
         <button @click="seDeconnecter" :disabled="isLoggingOut">Déconnexion</button>
       </nav>
 
@@ -111,6 +123,13 @@ import ImportPopUp from "./popup/ImportPopUp.vue";
 const props = defineProps({
   menuFileOpen: Boolean
 });
+
+// --- Tooltip CAS (debug, prod seulement) ---
+const casTooltipVisible = ref(false)
+const casAttrs = computed(() => {
+  if (import.meta.env.VITE_USE_CAS !== "true") return null
+  return currentUser.value?.cas_attrs ?? null
+})
 
 // --- Sélecteur de groupe ---
 const groupSelectorOpen = ref(false)
@@ -357,6 +376,43 @@ li {
 .group-dropdown-item.active {
   font-weight: 700;
   background: #e8f4e8;
+}
+
+.username-wrapper {
+  position: relative;
+  cursor: default;
+}
+
+.cas-tooltip {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  background: rgb(30, 30, 30);
+  color: white;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 0.78rem;
+  z-index: 300;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.cas-tooltip-row {
+  display: flex;
+  gap: 10px;
+}
+
+.cas-key {
+  color: #aaa;
+  min-width: 160px;
+}
+
+.cas-val {
+  font-weight: 600;
 }
 
 </style>

@@ -108,7 +108,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $user["enseignant"] = $enseignant;
         }
 
-        echo json_encode(["success" => true, "data" => $user]);
+        echo json_encode(["success" => true, "data" => array_merge((array)$user, ["cas_attrs" => $attrs])]);
 
     } catch (PDOException $e) {
         http_response_code(500);
