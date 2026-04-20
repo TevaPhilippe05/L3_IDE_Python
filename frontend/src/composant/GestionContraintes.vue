@@ -2,14 +2,14 @@
   <div class="gestion">
     <h1>Gestion des contraintes</h1>
 
-    <button class="btnCreateContraintes" @click="openCreate">+ Créer un groupe de contraintes</button>
+    <button class="btnCreateContraintes" @click="openCreate">+ Créer un ensemble de contraintes</button>
 
     <!-- Formulaire pour créer/modifier un groupe de contraintes -->
     <div v-if="touchContraintes" class="divModification">
       <div class="Modification">
-        <h2>{{ modifierActivate ? "Modifier" : "Créer un groupe de contraintes" }}</h2>
+        <h2>{{ modifierActivate ? "Modifier" : "Créer un ensemble de contraintes" }}</h2>
         
-        <input v-model="groupContraintesName" placeholder="Nom du groupe de contrainte" class="input-nom" />
+        <input v-model="groupContraintesName" placeholder="Nom de l'ensemble de contraintes" class="input-nom" />
 
         <div class="contraintesColonnes">
           <div class="colonne">
@@ -311,7 +311,7 @@ async function saveForm() {
       g => g.nom_constraint.toLowerCase() === groupContraintesName.value.trim().toLowerCase()
     )
     if (doublon){
-      return alert('Un groupe avec ce nom existe déjà !')
+      return alert('Un ensemble avec ce nom existe déjà !')
     } 
   }
 

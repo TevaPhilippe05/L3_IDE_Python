@@ -16,7 +16,7 @@ export const setupTheme = () => {
         [/\b(def|and|or|not|True|False|None|class|if|else|elif|for|while|return|import|in|from|as|try|except|finally|with|yield|pass|break|continue|raise|lambda|global|nonlocal|assert|del)\b/, 'keyword'],
 
         // Une partie des fonctions de base python (print, len, range, append, str, etc.)
-        [/\b(print|len|range|input|int|float|str|list|dict|set|tuple|sum|min|max|abs|sorted|zip|enumerate)\b/, 'function.base'],
+        [/\b(print|len|range|input|int|float|bool|str|list|dict|set|tuple|sum|min|max|abs|sorted|zip|enumerate)\b/, 'function.base'],
 
         // reste 
         // [/"""(?:.|\n)*?"""/, 'comment2'],
