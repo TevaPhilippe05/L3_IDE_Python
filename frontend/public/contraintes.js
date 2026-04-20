@@ -29,7 +29,7 @@ function contraintes(code, value_contraintes) {
   if (value_contraintes.Break === true) {
     checks += `
         if isinstance(node, ast.Break):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! break à la ligne {node.lineno}! Comment oses tu !?")`;
+            raise SyntaxError(f"Utilisation interdite de break à la ligne {node.lineno}.\\n")`;
   }
 
   if (value_contraintes.Class === true) {
@@ -133,7 +133,7 @@ function contraintes(code, value_contraintes) {
                 if isinstance(n, ast.Return):
                     returns += 1
             if returns > 1:
-                raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Ta fonction {node.name} contient {returns} return! Comment oses tu !?")`;
+                raise SyntaxError(f"La fonction {node.name} contient {returns} return au lieu d'un seul.\\n")`;
   }
 
   if (value_contraintes.Yield === true) {
@@ -190,15 +190,18 @@ def verifier_contraintes(code):
     for node in ast.walk(tree):
 ${checks || "        pass"}
 
+error = None
+
 try:
     verifier_contraintes("${codeOk}")
     estOk = True
 except SyntaxError as e:
-    js_print(f"ERREUR : {e}")
+    error = str(e)
     estOk = False
 except Exception:
+    error = str(e)
     estOk = False
 
-estOk
+(estOk, error)
 `;
 }
