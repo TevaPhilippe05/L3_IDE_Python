@@ -85,7 +85,7 @@ import {currentUser} from "../utils/auth";
 
 const AUTO_SAVE_DELAY = 15000;
 
-const decalageLigne = 24;
+const decalageLigne = 22;
 let errorComposeActive = false;
 
 const editorContainer = ref(null);

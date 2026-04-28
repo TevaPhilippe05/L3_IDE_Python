@@ -53,7 +53,7 @@
             <button @click="ajouterMembres" :disabled="selectedAAjouter.length === 0">Ajouter</button>
           </div>
           <div class="colonne">
-            <h3>Élèves disponibles</h3>
+            <h3>Étudiants disponibles</h3>
             <input v-model="rechercheMembre" placeholder="Chercher un élève" class="search" />
             <ul>
               <li
@@ -98,7 +98,7 @@
 
           <!-- Groupe de contraintes -->
           <div class="section">
-            <h3>Groupe de contraintes</h3>
+            <h3>Ensemble de contraintes</h3>
             <div class="contraintes-row">
               <select @change="assignConstraints(group.id, $event.target.value)">
                 <option value="">-- Aucune contrainte --</option>
