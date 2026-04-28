@@ -41,7 +41,7 @@
 
 <script setup>
 import { ref, onMounted,onBeforeUnmount } from "vue";
-import { closePopupImportFile, popupImportIsOpen } from "../../utils/popupUtils";
+import { closePopupImportFile, popupImportIsOpen, idFolderParentImportFile } from "../../utils/popupUtils";
 import { addFileUpload } from "../../utils/getData";
 import { refreshRacine } from "../../utils/treeUtils";
 
@@ -57,35 +57,10 @@ const importFile = async () => {
     if (!selectedFile.value) {
         return;
     }
-    await addFileUpload(selectedFile.value)
+    await addFileUpload(selectedFile.value,idFolderParentImportFile.value)
     await refreshRacine()
     closePopupImportFile()
 }
-
-//  surveille les touches claviers
-function keyboardShortcut(e) {
-
-  //pour supprimer le fichier
-  if ( e.key === "Enter" && popupImportIsOpen.value) {
-    e.preventDefault()
-    deleteElement()
-  }
-
-//   if(e.key === "Escape" && potentialDeleteElement.value){
-//     e.preventDefault()
-//     closePopupDeleteElement()  // ferme la popup sans supprimer le fichier
-//   }
-
-}
-
-
-onMounted(() => {
-    window.addEventListener("keydown", keyboardShortcut)
-});
-
-onBeforeUnmount(() => {
-    window.removeEventListener("keydown", keyboardShortcut)
-});
 
 
 </script>

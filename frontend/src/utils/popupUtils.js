@@ -15,7 +15,8 @@ export const fileCloseConfirmed = ref(null)  // indique si le fichier doit être
 export const popupDeleteIsOpen = ref(false) // popup de suppression ouverte
 
 // Pour Importer un fichier
-export const popupImportIsOpen = ref(false)
+export const popupImportIsOpen = ref(false) // Indique si la popup pour importer un fichier est ouverte ou non
+export const idFolderParentImportFile = ref(false) // dossier parent du fichier à importer
 
 
 
@@ -125,11 +126,13 @@ export const closePopupDeleteElement = () => {
 // -----------------------------------------------------------
 
 // Ouvre la popup pour importer un fichier
-export const openPopupImportFile = () => {
+export const openPopupImportFile = (idFolder=null) => {
    popupImportIsOpen.value = true // ouvre la popup
+   idFolderParentImportFile.value = idFolder
 }
 
 // Ferme la popup pour importer un fichier
 export const closePopupImportFile = () => {
   popupImportIsOpen.value = false // ferme la popup
+  idFolderParentImportFile.value = null
 }

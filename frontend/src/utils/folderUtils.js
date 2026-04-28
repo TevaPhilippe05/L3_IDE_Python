@@ -1,7 +1,7 @@
 import { ref, nextTick } from "vue"
 import { closeFile, getCodeModele, openFile, resetModelDefault } from "./editorUtils"
 import { getFolder, addExtensionPython, addFolder, addFile, deleteFolder, deleteFile, modifyFolder, modifyFile, getFile, addStringBeforeExtension } from "./getData"
-import { refreshRacine } from "./treeUtils"
+import { racine, refreshRacine } from "./treeUtils"
 import { isFileOpen, updateModel } from "./listOpenFilesUtils"
 import { closePopupSaveAsFile, closePopupDeleteElement } from "./popupUtils"
 
@@ -276,16 +276,15 @@ const pasteFolder = async (folderCopy, idFolder, isFolderParentPaste) => {
 // -----------------------------------------------------------
 
 // fait apparaître l'input pour saisir le nom du nouveau dossier/fichier
-export const createNewElement = async(input,inputVisible,repertoire,menuOpenId) => {
-    repertoire.ouvert = true; // ouvre le menu courant
+export const createNewElement = async(inputVisible,repertoire,menuOpenId) => {
+    repertoire.ouvert = true; // ouvre le dossier courant
     inputVisible.value = true; // affiche l'input
     menuOpenId.value = null; // ferme le menu de l'élément
-    await nextTick()
-    input.value?.focus() // met le curseur directement dans l'input
 }
 
 // Crée l'input pour saisir le nom de l'élément à créer
-export const createNewElementRacine = async (input,inputVisible) => {
+export const createNewElementRacine = async (racine,input,inputVisible) => {
+  racine.ouvert = true // ouvre le dossier racine
   inputVisible.value = true // affiche l'input
   await nextTick()
   input.value.focus() // met le curseur directement dans l'input

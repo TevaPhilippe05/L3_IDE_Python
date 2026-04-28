@@ -8,40 +8,14 @@
         <img src="/rss/file_icone.png"/>
       </button>
 
-      <div  
-        :style="{ visibility: showButton ? 'visible' : 'hidden' }" 
-        class="menu_wrapper"
-        >
-        <button 
-          @click="menuHeaderOpen = !menuHeaderOpen" 
-          class="icone_button"
-          ref="buttonMenuHeader"
-        >
-          <img src="/rss/menu_icone.png"/>
-        </button>
-      <div 
-        v-if="menuHeaderOpen"  
-        class="menuRepertoire menuHeader"
-        ref="menuHeader"
-        >
-        <ul>
-          <li @click.stop="downloadFolderRoot()">
-            Exporter le dossier racine
-          </li>
-          <li @click.stop="importFile()">
-            Importer un fichier
-          </li>
-        </ul>
-      </div>
-    </div>
 
-    <button 
-      :style="{ visibility: showButton ? 'visible' : 'hidden' }" 
-      class="icone_button" 
-      :disabled="!isModifiedFileActive && idFileActive != null"
-      @click="saveFile()">
-       <img :src="isModifiedFileActive || idFileActive === null ? '/rss/save_black_icone.png' : '/rss/save_gray_icone.png'"/>
-    </button>
+      <button 
+        :style="{ visibility: showButton ? 'visible' : 'hidden' }" 
+        class="icone_button" 
+        :disabled="!isModifiedFileActive && idFileActive != null"
+        @click="saveFile()">
+        <img :src="isModifiedFileActive || idFileActive === null ? '/rss/save_black_icone.png' : '/rss/save_gray_icone.png'"/>
+      </button>
      
       <nav class="nav_centre">
         <RouterLink to="/">Editeur</RouterLink>
@@ -57,6 +31,7 @@
           :message="isAutomaticSaveActive ? 'Désactiver la sauvegarde automatique' : 'Activer la sauvegarde automatique'"
           @click="toggleSaveAutomatic()"
           />
+          
         <!-- Sélecteur de groupe (étudiant seulement) -->
         <div v-if="!isEnseignant && mesGroupes.length > 0" class="group-selector-wrapper" ref="groupSelectorWrapper">
           <button class="btn-group-selector" @click="groupSelectorOpen = !groupSelectorOpen">
@@ -75,10 +50,13 @@
             </div>
           </div>
         </div>
+
         <!-- <button>Thème</button> -->
+
         <button v-if="isSuperuser" @click="toggleRole" class="btn-toggle-role">
           {{ isEnseignant ? 'Vue élève' : 'Vue enseignant' }}
         </button>
+
         <span
           class="username-wrapper"
           @mouseenter="casTooltipVisible = true"
@@ -92,7 +70,9 @@
             </div>
           </div>
         </span>
+
         <button @click="seDeconnecter" :disabled="isLoggingOut">Déconnexion</button>
+
       </nav>
 
     </header>
@@ -111,10 +91,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { currentUser, logout, isEnseignant, isSuperuser, toggleRole, activeGroupId, setActiveGroup } from "../utils/auth"
 import { fullScreenActive, saveFile, isAutomaticSaveActive, toggleSaveAutomatic, closeAllFileOpen  } from "../utils/editorUtils";
 import { idFileActive, getFileActive } from "../utils/listOpenFilesUtils";
-import { downloadFolder } from "../utils/getData";
 import { mesGroupes, chargerMesGroupes } from "../utils/groupsStore";
-import { racine } from "../utils/treeUtils";
-import { openPopupImportFile } from "../utils/popupUtils";
 import Sidebar from "./layout/Sidebar_repertoire.vue"
 import Tooltip from "./ui/Tooltip.vue";
 import ImportPopUp from "./popup/ImportPopUp.vue";
@@ -213,18 +190,6 @@ const closeMenu = () => {
     menuHeaderOpen.value = false;
 };
 
-// Pour télécharger le dossier racine dans l'ordinateur de l'utilisateur
-const downloadFolderRoot = () => {
-  const rootId = racine.id
-  closeMenu()
-  downloadFolder(rootId,currentUser.value.nom)
-}
-
-// Pour importer un fichier sur le serveur depuis l'ordinateur de l'utilisateur
-const importFile = () => {
-  closeMenu()
-  openPopupImportFile()
-}
 
 // Surveille si le fichier ouvert actif est modifié ou non
 const isModifiedFileActive = computed(() => {
@@ -294,16 +259,6 @@ header {
 .nav_droite {
   display: flex;
   gap: 12px;
-}
-
-/* bouton menu importer/exporter */
-
-.menu_wrapper {
-  position: relative;
-}
-
-.menuHeader {
-  width: 190px;
 }
 
 ul {

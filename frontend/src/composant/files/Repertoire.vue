@@ -2,9 +2,8 @@
 
 <li class="repertoire" >
     
-   
     <div 
-        v-if="!isRacine && !inputRenameFolderVisible"
+        v-if="!inputRenameFolderVisible"
         class="repertoire_name" 
         @click="repertoire.ouvert = !repertoire.ouvert"
         @contextmenu.prevent="openMenuFolder($event)"
@@ -13,16 +12,20 @@
         :class="{ 'drag-over': isDragOver && !isResizing }"
         :style="{ pointerEvents: isResizing ? 'none' : 'auto' }"
         @drop="onDrop($event, repertoire)"
-        draggable="true"
+        :draggable="!isRacine"
         @dragstart="onDragStart($event, repertoire, repertoireParent,typeFolder)"
     >
 
         <button class="chevronButton">
             <img :src="repertoire.ouvert ? '/rss/chevron_bas.png' : '/rss/chevron_droite.png'"/>
         </button>
-        <span class="repertoie_label">
+        <span v-if="!isRacine"  class="repertoie_label">
             {{ repertoire.nom }}
         </span>
+         <span v-else  class="repertoie_label">
+            {{ currentUser.nom }}
+        </span>
+
 
     </div>
     <!-- Champ pour entrer le nom du nouveau fichier-->
@@ -46,7 +49,7 @@
 
     <div 
         v-if="repertoire.ouvert"
-        :class="isRacine ? '' : 'contenuRepertoire'"
+        class="contenuRepertoire"
     > <!-- Affichage sous répertoires -->
         <Repertoire
             v-for="sousRep in repertoire.folders"
@@ -112,13 +115,16 @@
             <li @click.stop="createNewFolder">
                 Nouveau dossier
             </li>
+            <li @click.stop="importFile()">
+                Importer
+            </li>
             <li @click.stop="downloadFolderFront(repertoire.id)">
                 Exporter
             </li>
-            <li @click.stop="copyElement(repertoire.id,typeFolder)">
+            <li v-if="!isRacine" @click.stop="copyElement(repertoire.id,typeFolder)">
                 Copier
             </li>
-            <li @click.stop="cutElement(repertoire.id,typeFolder)">
+            <li  v-if="!isRacine" @click.stop="cutElement(repertoire.id,typeFolder)">
                 Couper
             </li>
             <li
@@ -127,10 +133,10 @@
             >
                 Coller
             </li>
-              <li @click.stop="createInputRenameFolder">
+              <li  v-if="!isRacine" @click.stop="createInputRenameFolder">
                 Renommer
             </li>
-            <li @click.stop="openPopupDeleteFolder">
+            <li  v-if="!isRacine" @click.stop="openPopupDeleteFolder">
                 Supprimer
             </li>
         </ul>
@@ -140,11 +146,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, computed } from "vue";
+import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from "vue";
 import { isDescendant, refreshRacine } from '../../utils/treeUtils.js';
 import { cutElement, copyElement, pasteElement, isElementCopy, typeFile, typeFolder, isResizing, onDragStart, renameElement, menuFolderOpenId, createElement, menuFileOpenId, createInputRenameElement, openMenuElement, createNewElement } from '../../utils/folderUtils.js'
 import { downloadFolder, modifyFile, modifyFolder } from '../../utils/getData.js';
-import { openPopupDeleteElement } from "../../utils/popupUtils.js";
+import { openPopupDeleteElement, openPopupImportFile } from "../../utils/popupUtils.js";
+import { currentUser } from "../../utils/auth.js";
 import File from "./File.vue"
 
 const props = defineProps({
@@ -181,6 +188,22 @@ const folderStickable = computed( () => {
     return isElementCopy.value
 })
 
+// si l'input pour créer un nouveau fichier est visible, on met le curseur dans l'input
+watch(inputNewFileVisible, async (visible) => {
+  if (visible) {
+    await nextTick()
+    inputNewFile.value?.focus() // met le curseur directement dans l'input
+  }
+})
+
+// pareil pour les dossiers
+watch(inputnewFolderVisible, async (visible) => {
+  if (visible) {
+    await nextTick()
+    inputNewFolder.value?.focus() // met le curseur directement dans l'input
+  }
+})
+
 // ouvre la popup pour delete le dossier
 const openPopupDeleteFolder = () => {
     openPopupDeleteElement(menuFolderOpenId,typeFolder,repertoire)
@@ -193,13 +216,12 @@ const createInputRenameFolder = () => {
 
 // fait apparaître l'input pour saisir le nom du nouveau dossier
 const createNewFolder = () => {
-    createNewElement(inputNewFolder,inputnewFolderVisible,repertoire,menuFolderOpenId)
+    createNewElement(inputnewFolderVisible,repertoire,menuFolderOpenId)
 }
-
 
 // fait apparaître l'input pour saisir le nom du nouveau fichier
 const createNewFile = () => {
-    createNewElement(inputNewFile,inputNewFileVisible,repertoire,menuFolderOpenId)
+    createNewElement(inputNewFileVisible,repertoire,menuFolderOpenId)
 }
 
 // Ouvre le menu du répertoire courant
@@ -225,7 +247,17 @@ const renameFolder = () => {
 // Pour télécharger le dossier dans l'ordinateur de l'utilisateur
 const downloadFolderFront = (folderId) => {
     closeMenu()
-    downloadFolder(folderId)
+    if(isRacine){ // exporter le dossier racine de l'utilisatuer
+        downloadFolder(folderId,currentUser.value.nom)
+    }else{
+        downloadFolder(folderId)
+    }
+}
+
+// Pour importer un fihcier dans le répertoire courrant
+const importFile = () => {
+    closeMenu()
+    openPopupImportFile(repertoire.id)
 }
 
 // se déclanche quand on dépose un fichier ou dossier sur un dossier

@@ -13,19 +13,13 @@
         :srcImg="'/rss/new_file_icone.png'"
         :message="'Créer un fichier'"
         ref="buttonNewFileRef"
-        @click="createNewFile"
+        @click="createNewFileRoot"
       />
       <Tooltip
         :srcImg="'/rss/new_folder_icone.png'"
         :message="'Créer un dossier'"
         ref ="buttonNewFolderRef"
-        @click="createNewFolder"
-      />
-      <Tooltip
-        v-if="isFolderStickable"
-        :srcImg="'/rss/paste_icone.png'"
-        :message="'Coller'"
-        @click="pasteElement()"
+        @click="createNewFolderRoot"
       />
     </div>
 
@@ -90,7 +84,7 @@ import { ref, onMounted, onBeforeUnmount, computed, nextTick } from "vue";
 import Repertoire from '../files/Repertoire.vue';
 import Tooltip from "../ui/Tooltip.vue";
 import { racine, refreshRacine } from "../../utils/treeUtils"
-import { pasteElement, isElementCopy, typeFile, typeFolder, isResizing, sidebarWidth, createNewElementRacine, createElement } from "../../utils/folderUtils";
+import { typeFile, typeFolder, isResizing, sidebarWidth, createNewElementRacine, createElement } from "../../utils/folderUtils";
 import { modifyFile, modifyFolder } from "../../utils/getData";
 import PopupDelete from "../popup/DeletePopUp.vue"
 import PopupSaveAs from "../popup/SaveAsPopUp.vue"
@@ -110,19 +104,15 @@ const inputNewFolder = ref(null);
 const buttonNewFolderRef = ref(null);
 const inputNewFolderVisible = ref(false);
 
-// Surveille si un fichier a été copié
-const isFolderStickable = computed( () => {
-  return isElementCopy.value
-})
 
 // Crée l'input pour saisir le nom du fichier à créer
-const createNewFile = () => {
-  createNewElementRacine(inputNewFile,inputNewFileVisible)
+const createNewFileRoot = () => {
+  createNewElementRacine(racine,inputNewFile,inputNewFileVisible)
 }
 
 // Crée l'input pour saisir le nom du dossier à créer
-const createNewFolder = () => {
-  createNewElementRacine(inputNewFolder,inputNewFolderVisible)
+const createNewFolderRoot = () => {
+  createNewElementRacine(racine,inputNewFolder,inputNewFolderVisible)
   nextTick(() => scrollToBottom())
 }
 
