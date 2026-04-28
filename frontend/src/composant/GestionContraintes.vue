@@ -16,22 +16,28 @@
 
             <h3>Contraintes activées</h3>
 
-            <div v-for = "(noms, categorie) in contrainteByCategorie(contraintesActives)" :key="categorie">
-              <div class = "categorieHeader" @click="toggleCategorie('actif', categorie)">
-              {{categorie}}
-              <span> {{categorieOuverte.actif[categorie] !== false ? '▲' : '▼' }}</span>
+            <div v-for = "(categories, bloc) in contrainteByCategorie(contraintesActives)" :key="bloc">
+              <h4>{{bloc}}</h4>
+              <div v-for = "(noms, categorie) in categories" :key="categorie">
+                <div class = "categorieHeader" @click="toggleCategorie('actif', categorie)">
+                {{categorie}}
+                <div @click.stop>
+                  <button @click="selectionnerCategorie('actif',noms)">□</button>
+                </div>
+                <span> {{categorieOuverte.actif[categorie] !== false ? '▲' : '▼' }}</span>
+              </div>
+              <ul v-if="categorieOuverte.actif[categorie] !== false">
+                <li
+                  v-for="name in noms"
+                  :key="name"
+                  :class="{ selected: selectedActifsConstraintes.includes(name) }"
+                  :title = "copieContraintes[name]?.description"
+                  @click="ActiveContraintes(name)"
+                >
+                  {{ name }}
+                </li>
+              </ul>
             </div>
-            <ul v-if="categorieOuverte.actif[categorie] !== false">
-              <li
-                v-for="name in noms"
-                :key="name"
-                :class="{ selected: selectedActifsConstraintes.includes(name) }"
-                :title = "copieContraintes[name]?.description"
-                @click="ActiveContraintes(name)"
-              >
-                {{ name }}
-              </li>
-            </ul>
           </div>
         </div>
 
@@ -48,10 +54,14 @@
               placeholder="Chercher une contrainte"
               class="search"
             />
-
-            <div v-for = "(noms, categorie) in contrainteByCategorie(contraintesInactives)" :key="categorie">
+            <div v-for = "(categories, bloc) in contrainteByCategorie(contraintesInactives)" :key="bloc">
+            <h4>{{bloc}}</h4>
+            <div v-for = "(noms, categorie) in categories" :key="categorie">
               <div class = "categorieHeader" @click="toggleCategorie('inactif', categorie)">
               {{categorie}}
+                <div @click.stop>
+                  <button @click="selectionnerCategorie('inactif',noms)">□</button>
+                </div>
               <span> {{categorieOuverte.inactif[categorie] !== false ? '▲' : '▼' }}</span>
             </div>
             <ul v-if="categorieOuverte.inactif[categorie] !== false">
@@ -67,6 +77,7 @@
             </ul>
           </div>
           </div>
+        </div>
         </div>
 
         <div class="closeFormConstraintes">
@@ -95,18 +106,17 @@
 
           <button class="btnModifier" @click="modifier(groupe)">Modifier</button>
           <button class="btnSupprimer" @click="demanderSuppression(groupe)">Supprimer</button>
+          <button class ="btnDupliquer" @click = "dupliquer(groupe)">Dupliquer</button>
         </div>
       </div>
 
       <div v-if="ouvertConstraint === groupe.id_constraint" class="groupeBody">
-        <ul 
-        v-if="contraintesActivesGroupe(groupe).length > 0" >
-          <li 
-          v-for="nom in contraintesActivesGroupe(groupe)" 
-          :key="nom">
-            {{ nom }}
-          </li>
+      <div v-for="(noms, categorie) in contraintesActivesGroupeParCategorie(groupe)" :key="categorie">
+        <p class="categorieLabel">{{ categorie }}</p>
+        <ul>
+          <li v-for="nom in noms" :key="nom">{{ nom }}</li>
         </ul>
+      </div>
       </div>
     </div>
 
@@ -220,16 +230,23 @@ function InactiveContraintes(name) {
 }
 
 function contrainteByCategorie(contraintes){
-  const groupes = {}
-  for (const[nom,val] of Object.entries(contraintes)){
-    const categorie = val.categorie
-    if (groupes[categorie] === undefined){
-      groupes[categorie]=[]
-    }
-    groupes[categorie].push(nom)
+  const groupes = {
+    "Interdire":{},
+    "Autoriser":{}
   }
-  for(const categorie in groupes){
-    groupes[categorie].sort()
+
+  for (const[nom,val] of Object.entries(contraintes)){
+    const bloc = val.categorie === "méthodes pythons" ? "Autoriser":"Interdire"
+    const categorie = val.categorie
+    if (groupes[bloc][categorie] === undefined){
+      groupes[bloc][categorie]=[]
+    }
+    groupes[bloc][categorie].push(nom)
+  }
+  for (const bloc in groupes){
+    for(const categorie in groupes[bloc]){
+      groupes[bloc][categorie].sort()
+    }
   }
   return groupes
 }
@@ -240,6 +257,20 @@ function toggleCategorie(col, categorie){
   }
   else{
     categorieOuverte[col][categorie] = !categorieOuverte[col][categorie]
+  }
+}
+
+function selectionnerCategorie(col, noms){
+  const liste = col ==='inactif' ? selectedInactifsConstraintes : selectedActifsConstraintes
+  const toutSelectionne = noms.every(nom => liste.value.includes(nom))
+  if (toutSelectionne) {
+    liste.value = liste.value.filter(nom => !noms.includes(nom))
+  } else {
+    for (const nom of noms) {
+      if (!liste.value.includes(nom)) {
+        liste.value.push(nom)
+      }
+    }
   }
 }
 
@@ -375,6 +406,14 @@ function annulerSuppression() {
   contraintegASupprimer.value = null
 }
 
+async function dupliquer(ensemble){
+  const copieName = ensemble.nom_constraint+"copie"
+  const data = await addContraintes(copieName, ensemble.lvl_constraint)
+  if (data.success){
+    chargerGroupes()
+  }
+}
+
 async function confirmerSuppression() {
   const id = contraintegASupprimer.value.id_constraint
   contraintegASupprimer.value = null
@@ -382,6 +421,24 @@ async function confirmerSuppression() {
   if (data?.success) {
     chargerGroupes()
   }
+}
+
+function contraintesActivesGroupeParCategorie(groupe) {
+  try {
+    const parsed = JSON.parse(groupe.lvl_constraint)
+    console.log("parsed:", parsed)
+    const res = {}
+    for (const [k, v] of Object.entries(parsed)) {
+      const isActive = typeof v === 'boolean' ? v : v.active
+      console.log(k, isActive, contraintes_val.value[k]?.categorie) 
+      if (!isActive) continue
+      const categorie = contraintes_val.value[k]?.categorie
+      if (!res[categorie]) res[categorie] = []
+      res[categorie].push(k)
+    }
+    for (const cat in res) res[cat].sort()
+    return res
+  } catch { return {} }
 }
 
 
@@ -582,6 +639,16 @@ h1 { margin-bottom: 20px; }
   font-size: 0.85rem;
 }
 
+.btnDupliquer{
+  padding: 5px 12px;
+  background: #29b960ff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
 .btnSupprimer {
   padding: 5px 12px;
   background: #c0392b;
@@ -619,6 +686,12 @@ h1 { margin-bottom: 20px; }
   font-size: 0.9rem;
   color: #444;
   user-select: none;
+}
+
+.categorieLabel {
+  font-weight: 600;
+  font-size: 1rem;
+  margin: 6px 0 2px;
 }
 
 </style>

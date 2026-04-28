@@ -21,15 +21,29 @@ function gererCodePython(code) {
   return res;
 }
 
+function methodesAutorisées(value_contraintes){
+  const res = []
+  if (value_contraintes.MethodesFichiers == true){
+    res.push('"read"', '"readline"', '"readlines"', '"write"', '"writelines"', '"close"')
+  }
+  if(value_contraintes.MethodesListes == true){
+    res.push('"append"', '"sort"', '"insert"', '"remove"', '"pop"', '"index"', '"count"', '"reverse"', '"clear"', '"copy"')
+  }
+
+  return res.join(",")
+}
+
 
 function contraintes(code, value_contraintes) {
   const codeOk = gererCodePython(code);
 
   let checks = "";
+  const methodesOk = methodesAutorisées(value_contraintes)
 
   checks += `
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Un appel à une méthode python ?!")`;
+            if node.func.attr not in [${methodesOk}]:
+                raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Appel à la méthode '{node.func.attr}' interdit !")`;
 
   if (value_contraintes.Break === true) {
     checks += `
