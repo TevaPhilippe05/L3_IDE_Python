@@ -16,14 +16,15 @@
     <div v-if="contraintesVues" class="divModification">
       <div class="Modification">
         <h2>Détail des contraintes</h2>
-        <ul class="contraintes-detail">
-          <li v-for="c in contraintesDetail" 
-          :key="c.nom"
-          :title ="c.description">
-            {{ c.nom }}
-          </li>
-          <li v-if="contraintesDetail.length === 0" class="empty-item">Aucune contrainte activée.</li>
-        </ul>
+    <div v-for="(contraintes, categorie) in contraintesDetail" :key="categorie">
+      <p class="categorieLabel">{{ categorie }}</p>
+      <ul class="contraintes-detail">
+        <li v-for="c in contraintes" :key="c.nom" :title="c.description">
+          {{ c.nom }}
+        </li>
+      </ul>
+    </div>
+    <p v-if="Object.keys(contraintesDetail).length === 0" class="empty-item">Aucune contrainte activée.</p>
         <div class="footer">
           <button class="btn-small" @click="contraintesVues = false">Fermer</button>
         </div>
@@ -260,22 +261,21 @@ function closeMembres() {
   groupEnEdition.value = null
 }
 
-
 function voirContraintes(group) {
   const contrainte = constraints.value.find(c => c.id_constraint == group.id_constraint)
   if (!contrainte) return
   try {
     const parsed = JSON.parse(contrainte.lvl_constraint)
-    contraintesDetail.value = Object.entries(parsed)
-      .filter(([, v]) => {
-        const val = typeof v === "object" ? v.active : v
-        return val === true
-      })
-      .map(([k]) => ({
-        nom: k,
-        description: contraintes_val.value[k]?.description ?? ""
-      }))
-  } catch { contraintesDetail.value = [] }
+    const res = {}
+    for (const [k, v] of Object.entries(parsed)) {
+      const isActive = typeof v === 'object' ? v.active : v
+      if (!isActive) continue
+      const categorie = contraintes_val.value[k]?.categorie ?? 'Autre'
+      if (!res[categorie]) res[categorie] = []
+      res[categorie].push({ nom: k, description: contraintes_val.value[k]?.description ?? "" })
+    }
+    contraintesDetail.value = res
+  } catch { contraintesDetail.value = {} }
   contraintesVues.value = true
 }
 

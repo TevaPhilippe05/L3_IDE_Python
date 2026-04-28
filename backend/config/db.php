@@ -8,6 +8,7 @@ $dbname   = $env['DB_NAME'];
 $username = $env['DB_USER'];
 $password = $env['DB_PASS'];
 
+
 $options = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

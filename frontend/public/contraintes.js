@@ -21,10 +21,29 @@ function gererCodePython(code) {
   return res;
 }
 
+function methodesAutorisées(value_contraintes){
+  const res = []
+  if (value_contraintes.MethodesFichiers == true){
+    res.push('"read"', '"readline"', '"readlines"', '"write"', '"writelines"', '"close"')
+  }
+  if(value_contraintes.MethodesListes == true){
+    res.push('"append"', '"sort"', '"insert"', '"remove"', '"pop"', '"index"', '"count"', '"reverse"', '"clear"', '"copy"')
+  }
+
+  return res.join(",")
+}
+
+
 function contraintes(code, value_contraintes) {
   const codeOk = gererCodePython(code);
 
   let checks = "";
+  const methodesOk = methodesAutorisées(value_contraintes)
+
+  checks += `
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if node.func.attr not in [${methodesOk}]:
+                raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Appel à la méthode '{node.func.attr}' interdit !")`;
 
   if (value_contraintes.Break === true) {
     checks += `
@@ -62,7 +81,7 @@ function contraintes(code, value_contraintes) {
             raise SyntaxError(f"PROBLEMMMMMMMME !!!!! try/except/finally à la ligne {node.lineno}! Comment oses tu !?")`;
   }
 
-  if (value_contraintes.For === true) {
+  if (value_contraintes.For_in === true) {
     checks += `
         if isinstance(node, ast.For):
             ok = False
@@ -85,16 +104,14 @@ function contraintes(code, value_contraintes) {
         if isinstance(node, ast.Global):
             raise SyntaxError(f"PROBLEMMMMMMMME !!!!! global à la ligne {node.lineno}! Comment oses tu !?")`;
   }
-  
-  if (value_contraintes.If_Boolean === true){
-    checks +=`
-        if isinstance(node, ast.If):
-            test = node.test
-            if not(isinstance(test,ast.Compare) or isinstance(test, ast.BoolOp) or isinstance(test, ast.Call) or (isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not)) or (isinstance(test, ast.Constant) and isinstance(test.value, bool))):                
-                raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Un if ne peut prendre qu'un boolean ! ressaisi toi!")
-    `;
-  }
 
+  if (value_contraintes.If_Boolean === true) {
+    checks += `
+        if isinstance(node, ast.If):
+            if not estBooleen(node.test):
+                raise SyntaxError("PROBLEMMMMMMMME !!!!! Un if ne peut prendre qu'un boolean ! ressaisi toi!")`;
+}
+  
   if (value_contraintes.Import === true) {
     checks += `
         if isinstance(node, ast.Import):
@@ -142,6 +159,12 @@ function contraintes(code, value_contraintes) {
             raise SyntaxError(f"PROBLEMMMMMMMME !!!!! yield à la ligne {node.lineno}! Comment oses tu !?")`;
   }
 
+    if (value_contraintes.Yield === true) {
+    checks += `
+        if isinstance(node, ast.Yield):
+            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! yield à la ligne {node.lineno}! Comment oses tu !?")`;
+  }
+
 
 
   // CONTRAINTES DISPONIBLES
@@ -183,6 +206,19 @@ function contraintes(code, value_contraintes) {
 
   return `
 import ast
+
+def estBooleen(node):
+    if isinstance(node, (ast.Compare, ast.Call)):
+        return True
+    if isinstance(node, ast.Constant):
+        return isinstance(node.value, bool)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+        return estBooleen(node.operand)
+    if isinstance(node, ast.BoolOp):
+        return all(estBooleen(v) for v in node.values)
+    return False
+
+
 estOk = True
 
 def verifier_contraintes(code):
