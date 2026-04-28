@@ -1,7 +1,7 @@
 <template>
     <div class="login_wrapper">
         <div v-if="useCAS" class="login_card">
-            <p>Connexion en cours...</p>
+            <p>Redirection vers le CAS...</p>
             <p v-if="erreur" class="erreur">{{ erreur }}</p>
         </div>
         <div v-else class="login_card">
