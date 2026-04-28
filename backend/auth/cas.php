@@ -94,11 +94,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $stmt->execute([$uid, $enseignant]);
             $userId = $pdo->lastInsertId();
 
-            $sandbox = __DIR__ . "/../sandbox/user_$userId";
-            if (!is_dir($sandbox)) {
-                mkdir($sandbox, 0755, true);
-            }
-
             $stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");
             $stmt->execute([$userId]);
             $user = $stmt->fetch();
@@ -106,6 +101,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $stmt = $pdo->prepare("UPDATE users SET enseignant = ? WHERE id = ?");
             $stmt->execute([$enseignant, $user["id"]]);
             $user["enseignant"] = $enseignant;
+        }
+
+        // Crée le sandbox si absent (utilisateurs existants avant l'ajout de cette logique)
+        $sandbox = __DIR__ . "/../sandbox/user_" . $user["id"];
+        if (!is_dir($sandbox)) {
+            mkdir($sandbox, 0755, true);
         }
 
         echo json_encode(["success" => true, "data" => array_merge((array)$user, ["cas_attrs" => $attrs])]);

@@ -1,6 +1,10 @@
 <template>
     <div class="login_wrapper">
-        <div class="login_card">
+        <div v-if="useCAS" class="login_card">
+            <p>Connexion en cours...</p>
+            <p v-if="erreur" class="erreur">{{ erreur }}</p>
+        </div>
+        <div v-else class="login_card">
             <h2>Connexion</h2>
 
             <!-- Mode local uniquement : formulaire nom -->
@@ -27,6 +31,7 @@ import { majElementCopy } from "../utils/folderUtils"
 const API      = import.meta.env.VITE_API_URL
 const AUTH_URL = import.meta.env.VITE_AUTH_URL
 const useCAS   = import.meta.env.VITE_USE_CAS === "true"
+// exposé au template pour conditionner l'affichage
 
 const router = useRouter()
 const nom    = ref("")

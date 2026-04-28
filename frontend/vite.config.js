@@ -22,4 +22,7 @@ export default defineConfig({
       interval: 100,
     },
   },
+  optimizeDeps: {
+    exclude: ['monaco-editor'],
+  },
 })

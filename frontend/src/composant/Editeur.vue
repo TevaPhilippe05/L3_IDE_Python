@@ -66,6 +66,12 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
+
+// Nécessaire pour éviter le warning "You must define MonacoEnvironment.getWorkerUrl"
+self.MonacoEnvironment = {
+  getWorkerUrl: () => URL.createObjectURL(new Blob([''], { type: 'text/javascript' }))
+}
+
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js';
 import { setupTheme  } from '../utils/theme.js';
 import { openDefaultFile, initEditorUtils, saveFile, openFile, isAutomaticSaveActive, fullScreenActive, togglefullScreen } from '../utils/editorUtils.js';
