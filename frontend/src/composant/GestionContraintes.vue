@@ -376,13 +376,12 @@ async function saveForm() {
     return alert('Veuillez entrer un nom')
   } 
 
-  if (!modifierActivate.value) {
-    const doublon = groupes.value.some(
-      g => g.nom_constraint.toLowerCase() === groupContraintesName.value.trim().toLowerCase()
-    )
-    if (doublon){
-      return alert('Un ensemble avec ce nom existe déjà !')
-    } 
+  const doublon = groupes.value.some(
+    g => g.nom_constraint.toLowerCase() === groupContraintesName.value.trim().toLowerCase()
+    && g.id_constraint !== idGroupe.value  // ← ajoute ça pour exclure le groupe en cours de modification
+  )
+  if (doublon) {
+    return alert('Un ensemble avec ce nom existe déjà !')
   }
 
   const lvl_contraintes = JSON.stringify({ ...copieContraintes.value })
