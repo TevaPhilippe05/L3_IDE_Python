@@ -61,10 +61,11 @@ export const contraintes_val = ref({
     description : "Interdit les imports. \nExemple interdit:\n\timport math",
     categorie : "autoriser/interdire"
   },
-  /*"In":{
+  "If_In":{
     active : false,
-    description : "Interdit l'opérateur 'in' (l'appartenance)."
-  },*/
+    description : "Interdit l'opérateur 'in' (l'appartenance). \n Exemple interdit: \n\t tab = [1,2,3,4,5] \n\t if 4 in tab:\n\t\tprint(ok) ",
+    categorie: "autoriser/interdire"
+  },
   "Is":{
     active : false,
     description : "Interdit l'opérateur is. \nExemple interdit:\n\tdef is(x):\n\t\tif x is None:\n\t\t\tprint('nul')",
@@ -100,17 +101,6 @@ export const contraintes_val = ref({
     description: "Autorise les méthodes sur les listes.\nMéthodes autorisées:\n\tappend(), sort(), insert()\n\tremove(), pop(), index()\n\tcount(), reverse(), clear(), copy()",
     categorie: "méthodes pythons"
   }
-  /*
-  "Append":{
-    active : false,
-    description : "Autorise l'utilisation de la méthode append",
-    categorie : "méthodes python"
-  },
-  "Sort":{
-    active : false,
-    description : "Autorise l'utilisation de la méthode sort",
-    categorie : "autoriser/interdire"
-  }*/
 
 });
 
