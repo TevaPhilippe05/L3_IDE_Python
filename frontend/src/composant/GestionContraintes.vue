@@ -378,7 +378,7 @@ async function saveForm() {
 
   const doublon = groupes.value.some(
     g => g.nom_constraint.toLowerCase() === groupContraintesName.value.trim().toLowerCase()
-    && g.id_constraint !== idGroupe.value  // ← ajoute ça pour exclure le groupe en cours de modification
+    && g.id_constraint !== idGroupe.value
   )
   if (doublon) {
     return alert('Un ensemble avec ce nom existe déjà !')
@@ -405,10 +405,16 @@ function annulerSuppression() {
   contraintegASupprimer.value = null
 }
 
-async function dupliquer(ensemble){
-  const copieName = ensemble.nom_constraint+"copie"
+
+async function dupliquer(ensemble) {
+  let copieName = ensemble.nom_constraint + "copie"
+  
+  while (groupes.value.some(g => g.nom_constraint.toLowerCase() === copieName.toLowerCase())) {
+    copieName = copieName + "copie"
+  }
+  
   const data = await addContraintes(copieName, ensemble.lvl_constraint)
-  if (data.success){
+  if (data.success) {
     chargerGroupes()
   }
 }
