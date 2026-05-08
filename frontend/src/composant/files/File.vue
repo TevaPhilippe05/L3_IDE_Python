@@ -2,7 +2,7 @@
 
 <li 
     v-if="!inputRenameFileVisible"
-    :class="['fichiers', { resizing: isResizing }]"
+    :class="['fichiers', { resizing: isResizing, fichierAcitf: idFileActive===file.id, menu_file_open: menuFileOpenId===file.id }]"
     @click="openFile(file)"
     @contextmenu.prevent="openMenuFile($event)"
     draggable="true"
@@ -32,13 +32,13 @@
     class="menuRepertoire"
     :style="{top:fileY + 'px', left:fileX + 'px'}">
         <ul>
-            <li @click.stop="downloadFileFront(file.id)">
+            <li @click.stop="downloadFileFront(file.id)"  class="menuRepertoireFinCategorie">
               Exporter
             </li>
             <li @click.stop="copyElement(file.id, typeFile)">
               Copier
             </li>
-            <li  @click.stop="cutElement(file.id, typeFile)">
+            <li  @click.stop="cutElement(file.id, typeFile)"  class="menuRepertoireFinCategorie">
               Couper
             </li>
              <li @click.stop="createInputRenameFile">
@@ -60,6 +60,7 @@ import { cutElement, copyElement, typeFile, isResizing, onDragStart, renameEleme
 import { ref, onMounted, onBeforeUnmount } from "vue";
 import { getFileBlob, downloadFileBlob } from '../../utils/getData';
 import { openPopupDeleteElement } from '../../utils/popupUtils';
+import { idFileActive } from '../../utils/listOpenFilesUtils';
 
 const { file, repertoireParent } = defineProps({
     file: Object,
@@ -161,7 +162,7 @@ onBeforeUnmount(() => {
     user-select: none;
     padding: 4px;
     padding-left:8px;
-    color:black;
+    color: var(--color-text);
     cursor: pointer;
     overflow: hidden;
     white-space: nowrap;
@@ -169,11 +170,20 @@ onBeforeUnmount(() => {
 }
 
 .fichiers:hover {
-  background-color: rgba(100, 150, 250, 0.3);
+  background-color: var(--color-hover-file);
+}
+
+.menu_file_open{
+   background-color: var(--color-hover-file);
 }
 
 .fichiers.resizing:hover {
   background-color: transparent;
+}
+
+.fichierAcitf {
+  color: var(--color-blue-text);
+  background-color: var(--color-hover);
 }
 
 </style>

@@ -88,16 +88,16 @@ const onDrop = (event) => {
     align-items: center;
     justify-content: space-between;
     gap: 5px;
-    background-color: rgb(240, 240, 240);
+    background-color: var(--color-gray-background);
     padding : 5px;
     margin : 0;
-    border : 1px solid black;
+    border : 1px solid var(--color-border);
     border-right: none;
     cursor:pointer;
 }
 
 .tabFile:last-child {
-  border-right: 1px solid black;
+  border-right: 1px solid var(--color-border);
 }
 
 
@@ -121,7 +121,7 @@ const onDrop = (event) => {
 }
 
 .tabFile button:hover {
-  background-color: rgba(200, 200, 200, 0.3);
+  background-color: var(--color-hover);
 }
 
 .tabFile button img {
@@ -133,10 +133,12 @@ const onDrop = (event) => {
 .active {
     background-color: white;
     border-bottom: none;
+    border-top: 5px solid var( --color-blue-text);
+    color: var(--color-blue-text)
 }
 
 .tabFile.drag-over { /* Quand on passe sur FileTab en saisissant un fichier */
-  border-left : 5px solid rgb(73, 148, 228);
+  border-left : 5px solid var(--color-hover-file);
 }
 
 </style>

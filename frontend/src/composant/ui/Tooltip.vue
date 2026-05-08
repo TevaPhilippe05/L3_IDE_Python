@@ -81,17 +81,18 @@ const hideTooltip = () => {
 }
 
 .tooltipText-wrapper:hover {
-  background-color: rgba(200, 200, 200, 0.3);
+  background-color: var(--color-hover);
 }
 
 .tooltipText {
   position: absolute;
   top: 100%; 
   left: 50%;
+  transform: translateX(-50%);
   margin-top: 0px;
   
-  background-color: rgb(50, 50, 50);
-  color: white;
+  background-color: var(--color-tooltip-background);
+  color: var(--color-tooltip-text);
   padding: 4px 8px;
   border-radius: 4px;
   font-size: 12px;

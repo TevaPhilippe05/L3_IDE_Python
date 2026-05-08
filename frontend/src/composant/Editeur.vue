@@ -28,13 +28,13 @@
         
         <!-- bouton pour lancer le code -->
         <nav class="editor_header_right">
-          Run
-          <button 
-            @click="pyodideReady ? (isRunning ? stopCode() :  run()) : null"
-            :class="!pyodideReady ? 'button_inactive' : null"
-          >
-            <img :src="pyodideReady ? (isRunning ? '/rss/pause_icone.png' : '/rss/play_icone.png') : '/rss/play_gray_icone.png'" />
-          </button>
+            Run
+            <Tooltip
+              :srcImg="pyodideReady ? (isRunning ? '/rss/pause_icone.png' : '/rss/play_green_icone.png') : '/rss/play_gray_icone.png'"
+              :class="!pyodideReady ? 'button_inactive' : null"
+              :message="'Run'"
+              @click="pyodideReady ? (isRunning ? stopCode() :  run()) : null"
+            />
         </nav>
 
       </div>
@@ -45,11 +45,24 @@
     
     <div class="console">
       <div class="console_header">
+        
         Console
-        <button class="button_vider" @click="videConsole">Vider</button>
-        <button class="button_stop" @click="stopCode" :class="!isRunning ? 'button_inactive' : null">
-          <img :src="isRunning ? '/rss/stop_red_icone.png' : '/rss/stop_gray_icone.png'" />
+
+        <Tooltip
+          :srcImg="isRunning ? '/rss/stop_red_icone.png' : '/rss/stop_gray_icone.png'"
+          :class="['button_stop', !isRunning ? 'button_inactive' : null]"
+          :message="'Stop'"
+          @click="stopCode"
+          />
+
+        <button 
+          class="button_clear" 
+          @click="videConsole"
+        >
+          Vider
         </button>
+
+
         <!--<Tooltip
           :srcImg="'/rss/fit_screen_icone.png'"
           :message="'Mettre en plein écran'"
@@ -514,8 +527,7 @@ onBeforeUnmount(() => {
 .ide_container {
   display: flex;
   gap: 10px;
-  margin-left : 5px;
-  /* height: calc(100vh - 55px); */
+  margin-left : 0px;
   flex:1;
 }
 
@@ -553,7 +565,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  border-bottom: 1px solid black;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .editor_header_right {
@@ -576,9 +588,9 @@ onBeforeUnmount(() => {
 
 .editor {
   flex: 1;
-  border-left: 1px solid black;
-  border-right: 1px solid black;
-  border-bottom: 1px solid black;
+  border-left: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
 }
 
 /* --------------- CONSOLE ----------- */
@@ -597,10 +609,11 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 10px;
+  justify-content: flex-end;
 }
 
 .console_container {
-  border: 1px solid black;
+  border: 1px solid var(--color-border);
   flex : 1;
   padding: 5px;
   background-color: white;
@@ -616,29 +629,39 @@ onBeforeUnmount(() => {
   display: none;
 }
 
+.button_clear:hover {
+  background-color: var(--color-hover);
+}
+
+.button_clear {
+  padding: 5px;
+  border-radius: 5px;
+  border: solid 1px var(--color-border);
+}
+
 /* Affichage dans la console */
 
 .console_container .running {
-  color: #360dd7;
+  color: var(--color-console-running);
   font-weight: bold;
 }
 
 .console_container .info {
-  color: #871e80;
+  color: var(--color-console-info);
   font-weight: bold;
 }
 
 .console_container .error {
-  color: red;
+  color: var(--color-console-error-text);
 }
 
 .console_container .error_titre {
-  color: rgb(161, 15, 69);
+  color: var(--color-console-error-title);
   font-weight: bold;
 }
 
 .console_container .done_titre {
-  color: rgb(48, 163, 161);
+  color: var(--color-console-done);
   font-weight: bold;
 }
 
@@ -670,7 +693,7 @@ onBeforeUnmount(() => {
 }
 
 .editorTab.drag-over { /* Quand on passe sur editorTab en saisissant un fichier */
-  background-color: rgba(200, 200, 200, 0.3);
+  background-color: var(--color-hover);
 }
 
 .editorTab::-webkit-scrollbar {

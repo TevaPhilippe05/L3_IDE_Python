@@ -6,7 +6,7 @@ html, body, #app {
 body {
   margin: 0;
   padding: 0;
-  background-color: rgb(240, 240, 240);
+  background-color: var(--color-gray-background);
 }
 
 #app {
@@ -47,6 +47,28 @@ input{
 
 li, button, a, p{
     user-select: none;
+}
+
+:root {
+
+  --color-gray-background: rgba(245, 245, 245);/*rgb(240, 240, 240);*/
+  --color-text: black;
+  --color-hover: rgba(200, 200, 200, 0.3);
+  --color-blue-text: rgb(90, 79, 207);
+  --color-hover-file: rgba(100, 150, 250, 0.3);
+  --color-border: #ccc;
+
+  /* Tooltip */
+  --color-tooltip-background: rgb(50, 50, 50);
+  --color-tooltip-text: white;
+
+
+  /* Couleurs pour le contenu de la console*/
+  --color-console-done: rgb(48, 163, 161);
+  --color-console-error-title: rgb(161, 15, 69);
+  --color-console-error-text: red;
+  --color-console-info: #871e80;
+  --color-console-running: #360dd7
 }
 
 

@@ -1,36 +1,31 @@
 <template>
     <header v-if="!fullScreenActive">
-       
-      <button  
+  
+      <Tooltip
         :style="{ visibility: showButton ? 'visible' : 'hidden' }" 
-        id="button_file" class="icone_button"  
-        @click="actionSidebar">
-        <img src="/rss/file_icone.png"/>
-      </button>
+        id="button_file" class="icone_button"
+        :srcImg="'/rss/file_icone.png'"
+        :message="'Fichiers'"
+        @click="actionSidebar"
+      />
 
-
-      <button 
+      <Tooltip
         :style="{ visibility: showButton ? 'visible' : 'hidden' }" 
-        class="icone_button" 
+        class="icone_button"
         :disabled="!isModifiedFileActive && idFileActive != null"
-        @click="saveFile()">
-        <img :src="isModifiedFileActive || idFileActive === null ? '/rss/save_black_icone.png' : '/rss/save_gray_icone.png'"/>
-      </button>
+        @click="saveFile()"
+        :srcImg="isModifiedFileActive || idFileActive === null ? '/rss/save_black_icone.png' : '/rss/save_gray_icone.png'"
+        :message="'Sauvegarder'"
+      />
      
       <nav class="nav_centre">
-        <RouterLink to="/">Editeur</RouterLink>
-        <RouterLink to="/documentation">Documentation</RouterLink>
-        <RouterLink v-if="isEnseignant" to="/contraintes">Gestion des contraintes</RouterLink>
-        <RouterLink v-if="isEnseignant" to="/gestion-groupe">Gestion des groupes</RouterLink>
-        <RouterLink v-else to="/inscription">Inscription aux groupes</RouterLink>
+        <RouterLink to="/" class="routerLink">Editeur</RouterLink>
+        <RouterLink v-if="isEnseignant" to="/contraintes" class="routerLink">Gestion des contraintes</RouterLink>
+        <RouterLink v-if="isEnseignant" to="/gestion-groupe" class="routerLink">Gestion des groupes</RouterLink>
+        <RouterLink v-else to="/inscription" class="routerLink">Inscription aux groupes</RouterLink>
       </nav>
         
       <nav class="nav_droite">
-        <Tooltip
-          :srcImg="isAutomaticSaveActive ? '/rss/toggle_on_icone.png' : '/rss/toggle_off_icone.png'"
-          :message="isAutomaticSaveActive ? 'Désactiver la sauvegarde automatique' : 'Activer la sauvegarde automatique'"
-          @click="toggleSaveAutomatic()"
-          />
           
         <!-- Sélecteur de groupe (étudiant seulement) -->
         <div v-if="!isEnseignant && mesGroupes.length > 0" class="group-selector-wrapper" ref="groupSelectorWrapper">
@@ -71,17 +66,49 @@
           </div>
         </span>
 
-        <button @click="seDeconnecter" :disabled="isLoggingOut">Déconnexion</button>
+        <button 
+          @click="seDeconnecter" 
+          :disabled="isLoggingOut"
+          class="button_deconnexion"
+          >
+          Déconnexion
+        </button>
+
+        <div class="containerSettings"  ref="buttonSettings">
+         <Tooltip
+          :srcImg="'/rss/settings_icone.png'"
+          :message="'Paramètres'"
+          @click="menuSettingsOpen = !menuSettingsOpen"
+        />
+
+          <div 
+            v-if="menuSettingsOpen" 
+            ref="menuSettings"
+            class="menu-settings"
+          >
+            <ul>
+              <li>
+                <Tooltip
+                  :srcImg="isAutomaticSaveActive ? '/rss/toggle_on_icone.png' : '/rss/toggle_off_icone.png'"
+                  :message="isAutomaticSaveActive ? 'Désactiver la sauvegarde automatique' : 'Activer la sauvegarde automatique'"
+                  @click="toggleSaveAutomatic()"
+                />
+                Sauvegarde automatique
+              </li>
+            </ul>
+          </div>
+        </div>
 
       </nav>
 
     </header>
 
-    <Sidebar 
-      v-if="!fullScreenActive"
-      :menuFileOpen="menuFileOpen"
-    />
-    <ImportPopUp/>
+  <Sidebar 
+    v-if="!fullScreenActive"
+    :menuFileOpen="menuFileOpen"
+  />
+  <ImportPopUp/>
+  
 
 </template>
 
@@ -130,11 +157,11 @@ const closeGroupSelector = (event) => {
 // Recharge si le rôle change (superuser bascule vue élève/enseignant)
 watch(isEnseignant, () => chargerMesGroupes())
 
-const menuHeaderOpen = ref(false)
 const isLoggingOut = ref(false)
 const menuFileOpen = ref(false)
-const menuHeader = ref(null)
-const buttonMenuHeader = ref(null)
+const menuSettingsOpen = ref(false)
+const menuSettings = ref(null)
+const buttonSettings = ref(null)
 
 const emit = defineEmits(['menu_sidebar'])
 
@@ -185,9 +212,9 @@ const closeSideBar = () => {
   emit('menu_sidebar', false)
 }
 
-// ferme le menu file du header
+// ferme le menu paramètre du header
 const closeMenu = () => {
-    menuHeaderOpen.value = false;
+    menuSettingsOpen.value = false;
 };
 
 
@@ -200,8 +227,8 @@ const isModifiedFileActive = computed(() => {
 // surveille le click gauche de la souris
 const handleClickOutside = (event) => {
 
-  // Si l'utilisateur clique ailleurs que sur le menu file du header , on ferme le menu
-  if (menuHeader.value && !menuHeader.value.contains(event.target) && buttonMenuHeader.value && !buttonMenuHeader.value.contains(event.target)) {
+  // Si l'utilisateur clique ailleurs que sur le menu paramètre du header , on ferme le menu
+  if (menuSettings.value && !menuSettings.value.contains(event.target) && buttonSettings.value && !buttonSettings.value.contains(event.target)) {
     closeMenu()
   }
 };
@@ -209,8 +236,8 @@ const handleClickOutside = (event) => {
 // surveille le click droit de la souris
 const handleContextmenukOutside = (event) => {
 
-  // Si l'utilisateur clique ailleurs que sur le menu file du header , on ferme le menu
-  if (menuHeader.value && !menuHeader.value.contains(event.target)) {
+  // Si l'utilisateur clique ailleurs que sur le menu paramètre du header , on ferme le menu
+  if (menuSettings.value && !menuSettings.value.contains(event.target)) {
     closeMenu()
   }
 };
@@ -236,9 +263,9 @@ header {
   align-items: center;
   padding: 10px 20px;
   gap: 20px;
-  background-color: rgb(240, 240, 240);  
+  background-color: var(--color-gray-background);
   height: 29px;
-  border-bottom: 1px solid black;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .icone_button {
@@ -259,6 +286,20 @@ header {
 .nav_droite {
   display: flex;
   gap: 12px;
+}
+
+.routerLink:hover {
+  background-color: var(--color-hover);
+}
+
+.routerLink {
+  border-radius: 7px;
+  padding: 7px;
+}
+
+.routerLink.router-link-exact-active {
+  background-color: var(--color-hover);
+  color: var(--color-blue-text);
 }
 
 ul {
@@ -285,6 +326,7 @@ li {
 
 .group-selector-wrapper {
   position: relative;
+  padding:1px;
 }
 
 .btn-group-selector {
@@ -334,9 +376,20 @@ li {
 }
 
 .username-wrapper {
-  position: relative;
   cursor: default;
+  padding: 5px;
 }
+
+.button_deconnexion{
+  color: rgb(192, 57, 43);
+  border: 1px solid rgb(240, 192, 188);
+  border-radius: 7px;
+}
+
+.button_deconnexion:hover{
+  background-color: rgb(253, 240, 239);
+}
+
 
 .cas-tooltip {
   position: absolute;
@@ -368,6 +421,31 @@ li {
 
 .cas-val {
   font-weight: 600;
+}
+
+.containerSettings {
+  position: relative;
+  display: inline-block;
+}
+
+.menu-settings li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.menu-settings {
+  position: absolute;
+  top: 100%;
+  right: 0;
+
+  background-color: white;
+  border: solid 1px var(--color-border);
+  border-radius: 4px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+  z-index: 1000;
+  width: 40vh;
+  padding: 0;
 }
 
 </style>

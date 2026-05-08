@@ -301,9 +301,9 @@ onBeforeUnmount(() => {
   height: calc(100vh - 119px);;
   padding: 0px;
   padding-bottom: 70px;
-  background-color: rgb(240, 240, 240);
-  border-right: 1px solid black;
-  border-top: 1px solid black;
+  background-color: var(--color-gray-background);
+  border-right: 1px solid var(--color-border);/*black;*/
+  border-top: 1px solid var(--color-border)/*black*/;
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -338,11 +338,12 @@ onBeforeUnmount(() => {
   margin-left: 10px;
 }
 
-/* Menu répertoire et fichiers (définis dans File.vue et Repertoire.vue) */
+/* Menu pour les actions sur les répertoires et fichiers (définis dans File.vue et Repertoire.vue) */
 .menuRepertoire {
   position: absolute;
   background: white;
-  border: 1px solid #ccc;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
   padding: 0;
   z-index: 1000;
   box-shadow: 0 2px 10px rgba(0,0,0,0.2);
@@ -357,7 +358,11 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .menuRepertoire li:hover {
-  background: #eee;
+  background: var(--color-hover);
+}
+
+.menuRepertoireFinCategorie {
+  border-bottom: solid 1px var(--color-border);
 }
 
 /* Pour modifier la largeur de la side bar */

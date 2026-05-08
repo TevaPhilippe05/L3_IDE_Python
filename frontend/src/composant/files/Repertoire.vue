@@ -9,7 +9,7 @@
         @contextmenu.prevent="openMenuFolder($event)"
         @dragover.prevent="isDragOver = true"
         @dragleave="isDragOver = false"
-        :class="{ 'drag-over': isDragOver && !isResizing }"
+        :class="{ 'drag-over': isDragOver && !isResizing, menu_folder_open: menuFolderOpenId===repertoire.id }"
         :style="{ pointerEvents: isResizing ? 'none' : 'auto' }"
         @drop="onDrop($event, repertoire)"
         :draggable="!isRacine"
@@ -112,13 +112,13 @@
             <li @click.stop="createNewFile">
                 Nouveau fichier
             </li>
-            <li @click.stop="createNewFolder">
+            <li @click.stop="createNewFolder" class="menuRepertoireFinCategorie">
                 Nouveau dossier
             </li>
             <li @click.stop="importFile()">
                 Importer
             </li>
-            <li @click.stop="downloadFolderFront(repertoire.id)">
+            <li @click.stop="downloadFolderFront(repertoire.id)"  class="menuRepertoireFinCategorie">
                 Exporter
             </li>
             <li v-if="!isRacine" @click.stop="copyElement(repertoire.id,typeFolder)">
@@ -128,7 +128,7 @@
                 Couper
             </li>
             <li
-                :class="folderStickable ? '' : 'pasteInactive'"
+                :class="{ pasteInactive: !folderStickable, menuRepertoireFinCategorie: !isRacine}"
                 @click.stop="folderStickable ? pasteElement(repertoire.id) : ''"
             >
                 Coller
@@ -398,11 +398,15 @@ li {
 }
 
 .repertoire_name.drag-over {
-  background-color: rgba(100, 150, 250, 0.3);
+  background-color: var(--color-hover-file);
 }
 
 .repertoire_name:hover {
-  background-color: rgba(100, 150, 250, 0.3);
+  background-color: var(--color-hover-file);
+}
+
+.menu_folder_open{
+    background-color: var(--color-hover-file);
 }
 
 .chevronButton {
@@ -424,7 +428,7 @@ li {
 }
 
 .contenuRepertoire{
-    border-left: 1px solid rgb(124, 123, 123);
+    border-left: 1px solid var(--color-border);/*rgb(124, 123, 123);*/
     box-sizing: border-box;
     padding-left: 5px;
     margin-left: 15px;
