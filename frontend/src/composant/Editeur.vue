@@ -76,16 +76,18 @@ import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js';
 import { setupTheme  } from '../utils/theme.js';
 import { openDefaultFile, initEditorUtils, saveFile, openFile, isAutomaticSaveActive, fullScreenActive, togglefullScreen } from '../utils/editorUtils.js';
 import { typeFile, typeTab } from "../utils/folderUtils.js";
-import { getIsModifiedFileActive, listOpenFiles, isFileOpen, getFileActive, moveOpenFile, idFileActive } from "../utils/listOpenFilesUtils.js";
+import { refreshOpenFile, getIsModifiedFileActive, listOpenFiles, isFileOpen, getFileActive, moveOpenFile, idFileActive } from "../utils/listOpenFilesUtils.js";
+import { getFilesForExecution, user_id } from "../utils/getData.js";
 import TabFile from "./files/TabFile.vue";
 import Tooltip from "./ui/Tooltip.vue";
 import {contraintes_val} from "../utils/contraintesList";
 import {currentUser} from "../utils/auth";
+import { refreshRacine } from "../utils/treeUtils.js";
 
 
 const AUTO_SAVE_DELAY = 15000;
 
-const decalageLigne = 22;
+const decalageLigne = 64
 let errorComposeActive = false;
 
 const editorContainer = ref(null);
@@ -107,18 +109,23 @@ const divTabFiles = ref(null);
 
 const isDragOverEditorTab = ref(false) // Indique si editorTab doit prendre la classe drag-over ou non
 
-function executeWorker(){
+async function executeWorker(){
 
   worker = new Worker("/worker.js");
 
-  worker.onmessage = (e) => {
+  worker.onmessage = async (e) => {
 
     switch (e.data.type) {
       case "ready": // Signale quand l'ide est prêt à exécuter un code
         pyodideReady.value = true;
+        worker.postMessage({
+          type: 'config',
+          apiURL: import.meta.env.VITE_API_URL,
+          userID: user_id.value
+        });
         break;
 
-      case "stdout":
+      case "stdout": // sortie classique
         let result = e.data.data
         if(errorComposeActive){ // Si une erreur du tyoe NameError a été détecté au stdout précédent, on l'affiche maintenant
           afficheErreurCompose(result)
@@ -131,7 +138,7 @@ function executeWorker(){
         break;
 
       case "done": // Exécution terminée
-        addLog("\n[Done]\n\n","done_titre");
+        addLog("\n[Done]\n\n","done_titre")
         errorComposeActive = false;
         isRunning.value = false;
         break;
@@ -139,8 +146,13 @@ function executeWorker(){
       case "error": // Erreur avant le lancement de l'exécution
         afficheErreurBasique(e.data.error)
         
-        addLog("\n[Done]\n\n","done_titre"); // Affichage exécution terminée
+        addLog("\n[Done]\n\n","done_titre") // Affichage exécution terminée
         isRunning.value = false;
+        break;
+      
+      case "file_written": // L'utilisateur à modifier un fichier via son propre code python
+        await refreshRacine() // mets à jour l'affichage des fichiers dans le gestionnaire de fichier
+        await refreshOpenFile(e.data.idFile) // mets à jour le contenu du fichier modifié s'il est ouvert dans la bar des onglets des fichiers ouverts
         break;
     }
   };
@@ -164,7 +176,7 @@ function executeWorker(){
 
  // Ajoute un message dans la console
 const addLog = (texte, type = "output") => {
-  // type = output / error / running etc. Il servira de className pour la colorisation
+  // type = output / error / running etc. Il servira de className pour la colorisation dans la console
   
   if(type==="info"){
     consoleContent += `<br><span class="${type}">[Info] ${convertiEnHtml(texte)}</span><br>`;
@@ -200,7 +212,7 @@ const videConsole = () => {
 
 const afficheErreurBasique = (errorData) => {
   let resultatErreur = filtrerErreur(errorData)
-  resultatErreur = ajusterLignesErreur(resultatErreur,decalageLigne)
+  resultatErreur = ajusterLignesErreur(resultatErreur,0)
   addLog("[ERROR]\n\n","error_titre");
   addLog(resultatErreur,"error")
 }
@@ -208,17 +220,17 @@ const afficheErreurBasique = (errorData) => {
 const afficheErreurCompose = (errorData) => {
   let resultatErreur = filtrerErreur(errorData)
   resultatErreur = ajusterLignesErreur(resultatErreur,decalageLigne)
-  addLog(resultatErreur,"error");
+  addLog(resultatErreur,"error")
 }
 
 
 const filtrerErreur = (texteErreur) => {
   // récupère chaque ligne dans un tableau
-  const lignes = texteErreur.split("\n");
+  const lignes = texteErreur.split("\n")
 
   // Cherche la ligne contenant File "<exec>"
-  const resultat = [];
-  let capture = false;
+  const resultat = []
+  let capture = false
 
   for (let ligne of lignes) {
     if (capture) {
@@ -226,7 +238,7 @@ const filtrerErreur = (texteErreur) => {
     }
     if (ligne.includes('File "<exec>"')){
       capture = true
-      let new_ligne = ligne.replace("<module>", "main code");
+      let new_ligne = ligne.replace("<module>", "main code")
       resultat.push(new_ligne)
     }
   }
@@ -296,7 +308,14 @@ const run = async () => {
   const code = editor.getValue();
 
   const contraintesEtu = await getConstraintsEtu()
-  worker.postMessage({code, contraintes: contraintesEtu})
+  const projectFiles = await getFilesForExecution()
+
+  worker.postMessage({
+    code, 
+    contraintes: contraintesEtu,
+    projectFiles: projectFiles,
+    currentFilePath: pathFile
+  })
 }
 
 // Pour stopper le code

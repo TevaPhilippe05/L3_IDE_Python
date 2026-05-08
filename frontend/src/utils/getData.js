@@ -161,6 +161,15 @@ export async function downloadFolder(folderId, user_name="") {
 }
 
 
+export async function getFilesForExecution() {
+  const res = await fetch(`${API}/files_exec.php?userId=${user_id.value}`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' }
+  })
+  const projectFiles = await res.json()
+  return projectFiles
+}
+
 
 
 // --------------------------------------------

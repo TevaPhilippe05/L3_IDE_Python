@@ -60,6 +60,24 @@ export const deleteFileListFilesOpen = (idFileDelete) => {
   )
 }
 
+// Mets à jour l'un des fichiers ouverts (notamment quand il est modifié par l'utilisateur via son code python)
+export const refreshOpenFile = async (idFile) => {
+  const file = getFileInListFileOpen(idFile)
+  if (!file) return  // le fichier n'est pas ouvert, rien à faire
+
+  // Récupère le contenu frais depuis le serveur
+  const freshFile = await getFile(idFile)
+  if (!freshFile) return
+
+  // Détruit l'ancien modèle
+  toRaw(file.model).dispose()
+
+  // Met à jour le fichier dans la liste
+  const model = await createModeleFile(file.id) // Crée le modèle
+  file.model =  model
+  file.savedVersion = model.getAlternativeVersionId() // récupère la version du code courante
+  file.isModified = false
+}
 
 // ----------------------------------------------------------
 // ----------------- FONCTIONS SUR LA LISTE -----------------
