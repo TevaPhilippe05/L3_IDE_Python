@@ -189,7 +189,8 @@ function fsWriteFile(relativePath, content) {
     try { pyodide.FS.mkdir(current); } catch {}
   }
 
-  pyodide.FS.writeFile('/project/' + cleanPath, content)
+  const cleanContent = content.replace(/\r\n/g, '\n')
+  pyodide.FS.writeFile('/project/' + cleanPath, cleanContent)
 }
 
 // Nettoie le FS /project entièrement entre chaque exécution
