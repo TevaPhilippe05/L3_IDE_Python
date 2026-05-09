@@ -46,9 +46,11 @@ onmessage = async (e) => {
   if (!ready) return;
 
   const userCode = e.data.code
+  if (userCode === undefined || userCode === null) return
+
   const projectFiles = e.data.projectFiles
   const currentFilePath = e.data.currentFilePath
-  
+
   const result = await pyodide.runPythonAsync(contraintes(userCode, e.data.contraintes))
   const codeValide = result.get(0)
 

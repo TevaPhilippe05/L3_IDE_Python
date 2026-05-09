@@ -116,7 +116,8 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { useRoute, useRouter } from 'vue-router';
 import { currentUser, logout, isEnseignant, isSuperuser, toggleRole, activeGroupId, setActiveGroup } from "../utils/auth"
-import { fullScreenActive, saveFile, isAutomaticSaveActive, toggleSaveAutomatic, closeAllFileOpen  } from "../utils/editorUtils";
+import { fullScreenActive, saveFile, isAutomaticSaveActive, toggleSaveAutomatic } from "../utils/editorUtils";
+import { listOpenFiles } from "../utils/listOpenFilesUtils";
 import { idFileActive, getFileActive } from "../utils/listOpenFilesUtils";
 import { mesGroupes, chargerMesGroupes } from "../utils/groupsStore";
 import Sidebar from "./layout/Sidebar_repertoire.vue"
@@ -173,7 +174,9 @@ const actionSidebar = () => {
 async function seDeconnecter() {
     if (isLoggingOut.value) return
     isLoggingOut.value = true
-    await closeAllFileOpen()
+    for (const file of listOpenFiles.value) {
+        if (file.isModified) await saveFile(file.id)
+    }
     closeSideBar()
     logout()
     router.push('/')
