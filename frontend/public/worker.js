@@ -66,6 +66,8 @@ onmessage = async (e) => {
     ? '/project/' + currentFilePath.substring(0, currentFilePath.lastIndexOf('/'))
     : '/project';
 
+
+  try { pyodide.FS.mkdir('/project'); } catch {}
   if(currentFilePath!=""){
     // injecte les fichiers de l'utilisateur dans pyodide
     injectProjectFiles(projectFiles)
