@@ -215,11 +215,11 @@ if ($method === 'GET') {
                 $folderBaseNameTmp = basename($folderPath);
 
                 // chemin relatif avec dossier parent
-                $path_tmp = ($pos = strrpos($filePath, $folderBaseNameTmp . '\\')) !== false
-                    ? substr($filePath, $pos + strlen($folderBaseNameTmp . '\\'))
-                    : '';
-                $relativePath = $folderBaseName . '/' . str_replace('\\', '/', $path_tmp);
-                
+                $relativePath = $folderBaseName . '/' . str_replace(
+                    DIRECTORY_SEPARATOR,
+                    '/',
+                    substr($filePath, strlen($folderPath . DIRECTORY_SEPARATOR))
+                );
 
                 // $relativePath = $folderBaseName . '/' . str_replace('\\', '/', substr($filePath, strlen(dirname($folderPath) . DIRECTORY_SEPARATOR)));
                 $zip->addFile($filePath, $relativePath);
