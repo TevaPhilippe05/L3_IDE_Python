@@ -1,6 +1,6 @@
 <template>
   <div class="gestion">
-    <h1>Gestion des contraintes</h1>
+    <h1>Gestion des ensembles de contraintes</h1>
 
     <button class="btnCreateContraintes" @click="openCreate">+ Créer un ensemble de contraintes</button>
 

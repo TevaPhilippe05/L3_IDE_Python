@@ -20,7 +20,7 @@
      
       <nav class="nav_centre">
         <RouterLink to="/" class="routerLink">Editeur</RouterLink>
-        <RouterLink v-if="isEnseignant" to="/contraintes" class="routerLink">Gestion des contraintes</RouterLink>
+        <RouterLink v-if="isEnseignant" to="/ensemble-contraintes" class="routerLink">Gestion des ensembles de contraintes</RouterLink>
         <RouterLink v-if="isEnseignant" to="/gestion-groupe" class="routerLink">Gestion des groupes</RouterLink>
         <RouterLink v-else to="/inscription" class="routerLink">Inscription aux groupes</RouterLink>
       </nav>
