@@ -51,12 +51,17 @@ li, button, a, p{
 
 :root {
 
-  --color-gray-background: rgba(245, 245, 245);/*rgb(240, 240, 240);*/
+  --color-gray-background: rgba(245, 245, 245);
   --color-text: black;
   --color-hover: rgba(200, 200, 200, 0.3);
   --color-blue-text: rgb(90, 79, 207);
   --color-hover-file: rgba(100, 150, 250, 0.3);
   --color-border: #ccc;
+
+  /* Bouton deconnexion */
+  --color-deconnexion-border: rgb(240, 192, 188);
+  --color-deconnexion-text: rgb(192, 57, 43);
+  --color-deconnexion-background: rgb(253, 240, 239);
 
   /* Tooltip */
   --color-tooltip-background: rgb(50, 50, 50);
@@ -157,4 +162,11 @@ li, button, a, p{
     justify-content: flex-end;
     gap : 5px;
     border-radius: 0 0 8px 8px;
+}
+
+/* Pour le message d'alerte des nom de fichiers/dossiers */
+
+.input-new-name-container{
+  position: relative;
+  display: inline-block;
 }

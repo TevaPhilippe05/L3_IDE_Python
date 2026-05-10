@@ -35,30 +35,45 @@
         />
 
         <!-- Champ pour entrer le nom du nouveau fichier-->
-      <input
-        v-if="inputNewFileVisible"
-        ref="inputNewFile"
-        type="text"
-        name="newFileRacine"
-        class="inputNewFile"
-        required
-        minlength="1"
-      />
+      <div  v-if="inputNewFileVisible" class="input-new-name-container">
+        <input
+          v-model="nameFileValue"
+          ref="inputNewFile"
+          type="text"
+          name="newFileRacine"
+          class="inputNewFile"
+          required
+          minlength="1"
+          autocomplete="off"
+        />
+         <div v-if="isNotNameFileValide" class="message-alerte-new-file-root">
+            Ce nom n'est pas valide.
+          </div>
+      </div>
 
       <!-- Champ pour entrer le nom du nouveau dossier-->
-      <div
-        v-if="inputNewFolderVisible"
-        class="div_newFolder"
-        ref="divNewFolder"
-      >
-        <img :src="'/rss/chevron_droite.png'" />
-        <input
-          ref="inputNewFolder"
-          type="text"
-          name="newFolderRacine"
-          required
-          minlength="1" />
-      </div>
+        <div
+          v-if="inputNewFolderVisible"
+          class="div_newFolder"
+          ref="divNewFolder"
+        >
+          <img :src="'/rss/chevron_droite.png'" />
+          <div  class="input-new-name-container">
+          <input
+            v-model="nameFolderValue"
+            ref="inputNewFolder"
+            type="text"
+            name="newFolderRacine"
+            required
+            minlength="1"
+            autocomplete="off"
+          />
+           <div v-if="isNotNameFolderValide" class="message-alerte-new-folder-root">
+          Ce nom n'est pas valide.
+        </div>
+          </div>
+        </div>
+      
 
     </ul>
 
@@ -80,12 +95,13 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, computed, nextTick } from "vue";
+import { watch, ref, onMounted, onBeforeUnmount, computed, nextTick } from "vue";
 import Repertoire from '../files/Repertoire.vue';
 import Tooltip from "../ui/Tooltip.vue";
 import { racine, refreshRacine } from "../../utils/treeUtils"
-import { typeFile, typeFolder, isResizing, sidebarWidth, createNewElementRacine, createElement } from "../../utils/folderUtils";
+import { isNameFolderValide, isNameFileValide, typeFile, typeFolder, isResizing, sidebarWidth, createNewElementRacine, createElement } from "../../utils/folderUtils";
 import { modifyFile, modifyFolder } from "../../utils/getData";
+import { getExtension } from "../../utils/listOpenFilesUtils";
 import PopupDelete from "../popup/DeletePopUp.vue"
 import PopupSaveAs from "../popup/SaveAsPopUp.vue"
 import PopupUnsavedChanges from "../popup/UnsavedChangesPopup.vue"
@@ -98,11 +114,25 @@ const props = defineProps({
 const inputNewFileVisible = ref(false);
 const inputNewFile = ref(null);
 const buttonNewFileRef = ref(null);
+const isNotNameFileValide = ref(false)
+const nameFileValue = ref("")
 
 // Pour la création de répertoires
 const inputNewFolder = ref(null);
 const buttonNewFolderRef = ref(null);
 const inputNewFolderVisible = ref(false);
+const isNotNameFolderValide = ref(false)
+const nameFolderValue = ref("")
+
+// Surveille si le nom du fichier qu'on crée est valide
+watch(nameFileValue, async (name) => {
+  isNotNameFileValide.value =  !isNameFileValide(null,racine.id,name)
+})
+
+// Surveille si le nom du dossier qu'on crée est valide
+watch(nameFolderValue, async (name) => {
+  isNotNameFolderValide.value =  !isNameFolderValide(null,racine.id,name)
+})
 
 
 // Crée l'input pour saisir le nom du fichier à créer
@@ -118,13 +148,19 @@ const createNewFolderRoot = () => {
 
 // Pour créer un fichier
 const createFile = () => {
-  createElement(typeFile,inputNewFile,inputNewFileVisible,racine.id)
-  nextTick(() => scrollToBottom())
+    if(isNameFileValide(null,racine.id,nameFileValue.value)){
+        createElement(typeFile,inputNewFile,inputNewFileVisible,racine.id)
+        nameFileValue.value = ""
+        nextTick(() => scrollToBottom())
+    }
 }
 
 // Pour créer un dossier
 const createFolder = () => {
-  createElement(typeFolder,inputNewFolder,inputNewFolderVisible,racine.id)
+  if(isNameFolderValide(null,racine.id,nameFolderValue.value)){
+     createElement(typeFolder,inputNewFolder,inputNewFolderVisible,racine.id)
+     nameFolderValue.value = ""
+  }
 }
 
 
@@ -157,12 +193,14 @@ const handleClickOutside = (event) => {
    const buttonFileDom = buttonNewFileRef.value?.getButtonDom?.() // récupère la valuer du bouton dans le composant Tooltip
   if(inputNewFile.value && !inputNewFile.value.contains(event.target) && !buttonFileDom.contains(event.target)) {
     inputNewFileVisible.value = false;
+    nameFileValue.value = ""
   }
 
   // si l'utilisateur clique ailleurs que sur l'input du nouveau dossier, on retire l'input
   const buttonFolderDom = buttonNewFolderRef.value?.getButtonDom?.() // récupère la valuer du bouton dans le composant Tooltip
   if(inputNewFolder.value && !inputNewFolder.value.contains(event.target) && !buttonFolderDom.contains(event.target)) {
     inputNewFolderVisible.value = false;
+    nameFolderValue.value = ""
   }
     
 };
@@ -384,6 +422,39 @@ onBeforeUnmount(() => {
 
 .resizer:hover {
   background-color: rgba(0,0,0,0.1);
+}
+
+/* Pour les messages d'alerte lors de la créaton de fichier et de dossier */
+
+.message-alerte-new-file-root{
+  position: absolute;
+  top:85%;
+  width:88%;
+  margin-top: 0;
+  margin-left: 10px;
+  z-index: 100;
+  
+  background-color: var(--color-deconnexion-border);
+  border: solid 1px var(--color-deconnexion-text);
+  color: black;
+  font-size: small ;
+  padding: 5px;
+}
+
+.message-alerte-new-folder-root{
+  position: absolute;
+  top:85%;
+  width:88%;
+  margin-top: 0;
+  margin-left: 5px;
+  margin-right: 10px;
+  z-index: 100;
+  
+  background-color: var(--color-deconnexion-border);
+  border: solid 1px var(--color-deconnexion-text);
+  color: black;
+  font-size: small ;
+  padding: 5px;
 }
 
 </style>

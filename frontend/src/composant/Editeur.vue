@@ -86,7 +86,6 @@ self.MonacoEnvironment = {
 }
 
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js';
-import { setupTheme  } from '../utils/theme.js';
 import { openDefaultFile, initEditorUtils, saveFile, openFile, isAutomaticSaveActive, fullScreenActive, togglefullScreen } from '../utils/editorUtils.js';
 import { typeFile, typeTab } from "../utils/folderUtils.js";
 import { refreshOpenFile, getIsModifiedFileActive, listOpenFiles, isFileOpen, getFileActive, moveOpenFile, idFileActive } from "../utils/listOpenFilesUtils.js";
@@ -468,8 +467,6 @@ onMounted(async () => {
 
   executeWorker();
 
-  setupTheme();
-
   if(editor){
     editor.dispose()
   }
@@ -529,6 +526,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   margin-left : 0px;
   flex:1;
+  min-width: 0;
 }
 
 .ide_container.fullscreen {
@@ -566,6 +564,8 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 10px;
   border-bottom: 1px solid var(--color-border);
+  min-width: 0;
+  overflow: hidden;
 }
 
 .editor_header_right {
@@ -610,6 +610,9 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 10px;
   justify-content: flex-end;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
 }
 
 .console_container {
@@ -678,11 +681,13 @@ onBeforeUnmount(() => {
   flex-grow: 1;
   margin:0;
   white-space: nowrap; 
-  flex-shrink: 0;
+  /* flex-shrink: 0; */
   max-width: 100%;
   height: 30px;
   flex: 1 1 0;
   gap:0;
+  min-width: 0;
+  max-width: 100%;
 
   overflow-y: hidden;
   overflow-x: hidden;

@@ -28,23 +28,29 @@
 
 
     </div>
-    <!-- Champ pour entrer le nom du nouveau fichier-->
-     <div
-        v-else-if="!isRacine"
-        class="repertoireRename"
-     >
-        <button class="chevronButton">
-            <img src="/rss/chevron_droite.png" />
-        </button>
-        <input
-            ref="inputRenameFolder"
-            type="text"
-            name="renameFolder"
-            class="inputRenameFolder"
-            required
-            minlength="1"
-            size="10" 
-        />
+    <!-- Champ pour entrer le nouveau nom du dossier-->
+    <div  v-else-if="!isRacine" class="input-new-name-container">
+        <div
+            class="repertoireRename"
+        >
+            <button class="chevronButton">
+                <img src="/rss/chevron_droite.png" />
+            </button>
+            <input
+                v-model="newNameFolderValue"
+                ref="inputRenameFolder"
+                type="text"
+                name="renameFolder"
+                class="inputRenameFolder"
+                required
+                minlength="1"
+                size="10" 
+                autocomplete="off"
+            />
+        </div>
+        <div v-if="isNotNewNameFolderValide" class="message-alerte-new-name-folder">
+            Ce nom n'est pas valide.
+        </div>
     </div>
 
     <div 
@@ -61,19 +67,26 @@
         />
 
         <!-- Champ pour entrer le nom du nouveau dossier-->
-        <div
-            v-if="inputnewFolderVisible"
-            class="div_newFolder"
-            ref="divNewFolder"
-        >
-            <img :src="'/rss/chevron_droite.png'" />
-            <input
-                ref="inputNewFolder"
-                type="text"
-                name="newFolder"
-                required
-                minlength="1"
-                size="10" />
+        <div  v-if="inputnewFolderVisible" class="input-new-name-container">
+            <div
+                class="div_newFolder"
+                ref="divNewFolder"
+            >
+                <img :src="'/rss/chevron_droite.png'" />
+                <input
+                    v-model="nameFolderValue"
+                    ref="inputNewFolder"
+                    type="text"
+                    name="newFolder"
+                    required
+                    minlength="1"
+                    size="10" 
+                    autocomplete="off"
+                />
+            </div>
+             <div v-if="isNotNameFolderValide" class="message-alerte-new-folder">
+                Ce nom n'est pas valide.
+            </div>
         </div>
 
          <!-- affichage des fichiers-->
@@ -85,16 +98,22 @@
         />
 
         <!-- Champ pour entrer le nom du nouveau fichier-->
-        <input
-            v-if="inputNewFileVisible"
-            ref="inputNewFile"
-            type="text"
-            name="newFile"
-            class="inputNewFile"
-            required
-            minlength="1"
-            size="10" 
-        />
+        <div  v-if="inputNewFileVisible" class="input-new-name-container">
+            <input
+                v-model="nameFileValue"
+                ref="inputNewFile"
+                type="text"
+                name="newFile"
+                class="inputNewFile"
+                required
+                minlength="1"
+                autocomplete="off"
+                size="10" 
+            />
+            <div v-if="isNotNameFileValide" class="message-alerte-new-file">
+                Ce nom n'est pas valide.
+            </div>
+        </div>
 
     </div>
 
@@ -148,10 +167,11 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from "vue";
 import { isDescendant, refreshRacine } from '../../utils/treeUtils.js';
-import { cutElement, copyElement, pasteElement, isElementCopy, typeFile, typeFolder, isResizing, onDragStart, renameElement, menuFolderOpenId, createElement, menuFileOpenId, createInputRenameElement, openMenuElement, createNewElement } from '../../utils/folderUtils.js'
+import { isNameFolderValide, isNameFileValide, cutElement, copyElement, pasteElement, isElementCopy, typeFile, typeFolder, isResizing, onDragStart, renameElement, menuFolderOpenId, createElement, menuFileOpenId, createInputRenameElement, openMenuElement, createNewElement } from '../../utils/folderUtils.js'
 import { downloadFolder, modifyFile, modifyFolder } from '../../utils/getData.js';
 import { openPopupDeleteElement, openPopupImportFile } from "../../utils/popupUtils.js";
 import { currentUser } from "../../utils/auth.js";
+import { getExtension } from "../../utils/listOpenFilesUtils.js";
 import File from "./File.vue"
 
 const props = defineProps({
@@ -172,16 +192,23 @@ const repY = ref(0);
 const menuRep = ref(null);
 
 // Pour la création de fichiers
-const inputNewFileVisible = ref(false);
-const inputNewFile = ref(null);
+const inputNewFileVisible = ref(false)
+const inputNewFile = ref(null)
+const isNotNameFileValide = ref(false)
+const nameFileValue = ref("")
 
 // Pour la création de répertoires
 const inputNewFolder = ref(null);
 const inputnewFolderVisible = ref(false);
+const isNotNameFolderValide = ref(false)
+const nameFolderValue = ref("")
+
 
 // Pour renommer un dossier
 const inputRenameFolderVisible = ref(false)
 const inputRenameFolder = ref(null)
+const isNotNewNameFolderValide = ref(false)
+const newNameFolderValue = ref("")
 
 // Surveille si un fichier peut être collé (a été copié)
 const folderStickable = computed( () => {
@@ -196,12 +223,27 @@ watch(inputNewFileVisible, async (visible) => {
   }
 })
 
-// pareil pour les dossiers
+// si l'input pour créer un nouveau dossier est visible, on met le curseur dans l'input
 watch(inputnewFolderVisible, async (visible) => {
   if (visible) {
     await nextTick()
     inputNewFolder.value?.focus() // met le curseur directement dans l'input
   }
+})
+
+// Surveille si le nom du fichier qu'on crée est valide
+watch(nameFileValue, async (name) => {
+  isNotNameFileValide.value =  !isNameFileValide(null,repertoire.id,name)
+})
+
+// Surveille si le nom du dossier qu'on crée est valide
+watch(nameFolderValue, async (name) => {
+  isNotNameFolderValide.value =  !isNameFolderValide(null,repertoire.id,name)
+})
+
+// Surveille si le nom du dossier qu'on renomme est valide
+watch(newNameFolderValue, async (name) => {
+  isNotNewNameFolderValide.value =  !isNameFolderValide(repertoire.id,repertoireParent.id,name)
 })
 
 // ouvre la popup pour delete le dossier
@@ -231,17 +273,26 @@ const openMenuFolder = (event) => {
 
 // Pour créer un fichier
 const createFile = () => {
-    createElement(typeFile,inputNewFile,inputNewFileVisible,repertoire.id)
+    if(isNameFileValide(null,repertoire.id,nameFileValue.value)){
+        createElement(typeFile,inputNewFile,inputNewFileVisible,repertoire.id)
+        nameFileValue.value = ""
+    }
 }
 
 // Pour créer un dossier
 const createFolder = () => {
-    createElement(typeFolder,inputNewFolder,inputnewFolderVisible,repertoire.id)
+    if(isNameFolderValide(null,repertoire.id,nameFolderValue.value)){
+        createElement(typeFolder,inputNewFolder,inputnewFolderVisible,repertoire.id)
+        nameFolderValue.value = ""
+    }
 }
 
 // Pour renommer un dossier
 const renameFolder = () => {
-    renameElement(typeFolder,inputRenameFolder,inputRenameFolderVisible,repertoire,idParent)
+    if(isNameFolderValide(repertoire.id,repertoireParent.id,newNameFolderValue.value)){
+        renameElement(typeFolder,inputRenameFolder,inputRenameFolderVisible,repertoire,idParent)
+        newNameFolderValue.value = ""
+    }
 }
 
 // Pour télécharger le dossier dans l'ordinateur de l'utilisateur
@@ -297,16 +348,19 @@ const handleClickOutside = (event) => {
   // si l'utilisateur clique ailleurs que sur l'INPUT du nouveau FICHIER, on retire l'input
   if(inputNewFile.value && !inputNewFile.value.contains(event.target) ) {
     inputNewFileVisible.value = false;
+    nameFileValue.value = ""
   }
 
   // si l'utilisateur clique ailleurs que sur l'INPUT du nouveau DOSSIER, on retire l'input
   if(inputNewFolder.value && !inputNewFolder.value.contains(event.target)  ) {
     inputnewFolderVisible.value = false;
+    nameFolderValue.value = ""
   }
 
    // Si l'utilisateur clique ailleurs que sur l'INPUT RENAME DOSSIER, on ferme le menu fichier
   if (inputRenameFolder.value && !inputRenameFolder.value.contains(event.target)  ) {
     inputRenameFolderVisible.value = false;
+    newNameFolderValue.value = ""
   } 
 };
 
@@ -441,6 +495,53 @@ li {
 
 .pasteInactive{
     color : rgb(124, 123, 123);
+}
+
+/* Pour les messages d'alerte de la création/renommer des fichiers/dossiers */
+
+.message-alerte-new-file{
+  position: absolute;
+  top:85%;
+  width:82%;
+  margin-top: 0;
+  margin-left: 10px;
+  z-index: 100;
+  
+  background-color: var(--color-deconnexion-border);
+  border: solid 1px var(--color-deconnexion-text);
+  color: black;
+  font-size: small ;
+  padding: 5px;
+}
+
+.message-alerte-new-folder{
+  position: absolute;
+  top:85%;
+  width:62%;
+  margin-top: 0;
+  margin-left: 38px;
+  z-index: 100;
+  
+  background-color: var(--color-deconnexion-border);
+  border: solid 1px var(--color-deconnexion-text);
+  color: black;
+  font-size: small ;
+  padding: 5px;
+}
+
+.message-alerte-new-name-folder{
+  position: absolute;
+  top:85%;
+  width:67%;
+  margin-top: 0;
+  margin-left: 30px;
+  z-index: 100;
+  
+  background-color: var(--color-deconnexion-border);
+  border: solid 1px var(--color-deconnexion-text);
+  color: black;
+  font-size: small ;
+  padding: 5px;
 }
 
 </style>

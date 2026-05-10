@@ -12,17 +12,23 @@
     {{ file.nom }}
 
 </li>
-<!-- Champ pour entrer le nom du nouveau fichier-->
-<input
-    v-else
-    ref="inputRenameFile"
-    type="text"
-    name="renameFile"
-    class="inputRenameFile"
-    required
-    minlength="1"
-    size="10" 
-/>
+<!-- Champ pour entrer le nouveau nom du fichier-->
+<div  v-else class="input-new-name-container">
+  <input
+      v-model="renameValue"
+      ref="inputRenameFile"
+      type="text"
+      name="renameFile"
+      class="inputRenameFile"
+      required
+      minlength="1"
+      size="10" 
+      autocomplete="off"
+  />
+  <div v-if="isNotNameValide" class="message-alerte-new-name">
+    Ce nom n'est pas valide.
+  </div>
+</div>
 
 <!-- Menu pour les fichiers -->
 <Teleport to="body">
@@ -56,8 +62,8 @@
 
 <script setup>
 import { openFile } from '../../utils/editorUtils';
-import { cutElement, copyElement, typeFile, isResizing, onDragStart, renameElement, menuFolderOpenId, menuFileOpenId, openMenuElement, createInputRenameElement} from '../../utils/folderUtils'
-import { ref, onMounted, onBeforeUnmount } from "vue";
+import { isNameFileValide, cutElement, copyElement, typeFile, isResizing, onDragStart, renameElement, menuFolderOpenId, menuFileOpenId, openMenuElement, createInputRenameElement} from '../../utils/folderUtils'
+import { watch, ref, onMounted, onBeforeUnmount } from "vue";
 import { getFileBlob, downloadFileBlob } from '../../utils/getData';
 import { openPopupDeleteElement } from '../../utils/popupUtils';
 import { idFileActive } from '../../utils/listOpenFilesUtils';
@@ -76,6 +82,13 @@ const menuFile = ref(null);
 // Pour renommer un fichier
 const inputRenameFileVisible = ref(false)
 const inputRenameFile = ref(null)
+const renameValue = ref("")
+const isNotNameValide = ref(false)
+
+// Surveille si le nom du fichier qu'on renomme est valide ou non
+watch(renameValue, async (newName) => {
+  isNotNameValide.value =  !isNameFileValide(file.id,repertoireParent.id,newName) && inputRenameFileVisible
+})
 
 // ouvre la popup pour supprimer le fichier
 const openPopupDeleteFile = () => {
@@ -94,7 +107,9 @@ const createInputRenameFile = () => {
 
 // Renomme un fichier
 const renameFile = () => {
-  renameElement(typeFile,inputRenameFile,inputRenameFileVisible,file,repertoireParent.id)
+  if(isNameFileValide(file.id,repertoireParent.id,renameValue.value)){
+    renameElement(typeFile,inputRenameFile,inputRenameFileVisible,file,repertoireParent.id)
+  }
 }
 
 // Ferme le menu du fichier
@@ -184,6 +199,21 @@ onBeforeUnmount(() => {
 .fichierAcitf {
   color: var(--color-blue-text);
   background-color: var(--color-hover);
+}
+
+.message-alerte-new-name{
+  position: absolute;
+  top:85%;
+  width:81%;
+  margin-top: 0;
+  margin-left: 5px;
+  z-index: 100;
+  
+  background-color: var(--color-deconnexion-border);
+  border: solid 1px var(--color-deconnexion-text);
+  color: black;
+  font-size: small ;
+  padding: 5px;
 }
 
 </style>

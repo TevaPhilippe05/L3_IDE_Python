@@ -1,8 +1,8 @@
 import { ref, nextTick } from "vue"
 import { closeFile, getCodeModele, openFile, resetModelDefault } from "./editorUtils"
 import { getFolder, addExtensionPython, addFolder, addFile, deleteFolder, deleteFile, modifyFolder, modifyFile, getFile, addStringBeforeExtension } from "./getData"
-import { racine, refreshRacine } from "./treeUtils"
-import { isFileOpen, updateModel } from "./listOpenFilesUtils"
+import { racine, refreshRacine, getFolderRacine } from "./treeUtils"
+import { getExtension, isFileOpen, updateModel } from "./listOpenFilesUtils"
 import { closePopupSaveAsFile, closePopupDeleteElement } from "./popupUtils"
 
 // Pour le gestionnaire de fichier
@@ -404,4 +404,50 @@ function retireChampsInutilesEnfantsFolder(folderParent) {
     folderCopy.folders = newFolders
 
     return folderCopy
+}
+
+
+
+
+// --------------------------------------------
+// ------------- Fonctions utiles -------------
+// --------------------------------------------
+
+export const isNameFileValide = (idFile,idParent,name) => {
+    const extension = getExtension(name)
+    let nameWithExtension = name
+    if(extension.length<2){ // on ajoute l'extension pour la comparaison (.py par défaut si on ne met pas d'extension)
+        nameWithExtension = nameWithExtension + ".py"
+    }
+
+    if(!isValideStringName(name) || name[name.length-1] === " " || name[name.length-1] === ".") return false
+
+    const parent = getFolderRacine(idParent)
+
+    // cherche le fichier dans le dossier courant
+    for (const fichier of parent.files) {
+        if (fichier.nom === nameWithExtension && fichier.id!=idFile) return false;
+    }
+
+    return true
+}
+
+export const isNameFolderValide = (idFolder,idParent,name) => {
+
+    if(!isValideStringName(name) || name[name.length-1] === " " || name[name.length-1] === "." ) return false
+    
+    const parent = getFolderRacine(idParent)
+
+    // cherche le fichier dans le dossier courant
+    for (const folder of parent.folders) {
+        if (folder.nom === name && folder.id!=idFolder) return false;
+    }
+
+    return true
+}
+
+function isValideStringName(name) {
+    const forbiddenChars = ['\\', '/', ':', '*', '?', '"', '<', '>', '|'];
+
+    return !forbiddenChars.some(char => name.includes(char));
 }

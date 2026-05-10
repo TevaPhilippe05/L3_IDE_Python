@@ -269,6 +269,8 @@ header {
   background-color: var(--color-gray-background);
   height: 29px;
   border-bottom: 1px solid var(--color-border);
+  overflow: hidden;
+  flex-wrap: nowrap;
 }
 
 .icone_button {
@@ -284,6 +286,8 @@ header {
   display: flex;
   gap: 20px;
   margin: 0 auto;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .nav_droite {
@@ -384,13 +388,13 @@ li {
 }
 
 .button_deconnexion{
-  color: rgb(192, 57, 43);
-  border: 1px solid rgb(240, 192, 188);
+  color: var(--color-deconnexion-text);
+  border: 1px solid var(--color-deconnexion-border);
   border-radius: 7px;
 }
 
 .button_deconnexion:hover{
-  background-color: rgb(253, 240, 239);
+  background-color: var(--color-deconnexion-background);
 }
 
 

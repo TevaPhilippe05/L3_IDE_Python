@@ -184,6 +184,8 @@ const getFileRacineAux = (folderParent, idFile) => {
 
 // Retourne un dossier (et ses sous-éléments) à partir de son id
 export const getFolderRacine = (idFolder) => {
+  if(idFolder === racine.id) return racine
+  
   return getFolderRacineAux(racine, idFolder)
 }
 
@@ -196,8 +198,10 @@ const getFolderRacineAux = (folderParent, idFolder) => {
 
   // cherche le dossier dans les sous-repertoires
   for(const sous of folderParent.folders) {
-    const trouve = getFileRacineAux(sous, idFolder);
-    if(trouve) return trouve;
+    const trouve = getFolderRacineAux(sous, idFolder);
+    if(trouve) return trouve
   }
+
+  return  null
 }
 
