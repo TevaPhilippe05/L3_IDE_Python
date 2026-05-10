@@ -21,6 +21,73 @@ function gererCodePython(code) {
   return res;
 }
 
+/* FONCTIONS POUR BLOQUER LES CONTRAINTES */
+
+function contraintesSimple(motCle, messageErreur){
+  /*fonction générique ou on peu bloquer le mot clé avec une simple ast.motClé*/
+  return`
+        if isinstance(node, ast.${motCle}):
+            raise SyntaxError(f"${messageErreur}")`
+}
+
+function contrainteMethode(methodesOk){
+  return ` 
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if node.func.attr not in [${methodesOk}]:
+                raise SyntaxError(f"Attention !!! :( Appel à la méthode '{node.func.attr}'. ")`;
+}
+
+function contrainteExcept(){
+  return ` 
+        if isinstance(node, (ast.ExceptHandler, ast.Try)):
+            raise SyntaxError(f"Attention !!! :(  Tu utilises try/except à la ligne {node.lineno}.")`
+}
+
+function contrainteIn() {
+  return `
+        if isinstance(node, ast.Compare) and any(isinstance(op, ast.In) for op in node.ops):
+            raise SyntaxError(f"Utilisation interdite de 'in' à la ligne {node.lineno}.")
+        if isinstance(node, ast.For):
+            ok = False
+            if isinstance(node.iter, ast.Call):
+                if isinstance(node.iter.func, ast.Name):
+                    if node.iter.func.id == 'range':
+                        ok = True
+            if not ok:
+                raise SyntaxError(f"Attention !!! :( Tu ne peux pas mettre in dans une boucle for sauf pour range à la ligne {node.lineno}.")`
+}
+
+function contrainteIfBoolean(){
+  return`  
+        if isinstance(node, ast.If):
+            if not estBooleen(node.test):
+                raise SyntaxError(f" Attention !!! :( Ton if doit prendre une condition booléenne à la ligne {node.lineno}.")`
+}
+
+function contrainteImport(){
+  return `
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            raise SyntaxError(f"Attention !!! :( Import interdit à la ligne {node.lineno}.")`
+}
+
+function contrainteIs(){
+  return `
+        if isinstance(node, ast.Compare) and any(isinstance(op, ast.Is) for op in node.ops):
+            raise SyntaxError(f"Attention !!! :( Tu utilises is à la ligne {node.lineno}.")`
+}
+
+function contrainteReturn(){
+  return `
+        if isinstance(node, ast.FunctionDef):
+            returns = 0
+            for n in ast.walk(node):
+                if isinstance(n, ast.Return):
+                    returns += 1
+            if returns > 1:
+                raise SyntaxError(f"Attention !!! :( Ta fonction {node.name} contient {returns} return a la place d'un seul.")`
+}
+
+
 function methodesAutorisées(value_contraintes){
   const res = []
   if (value_contraintes.MethodesFichiers == true){
@@ -40,169 +107,63 @@ function contraintes(code, value_contraintes) {
   let checks = "";
   const methodesOk = methodesAutorisées(value_contraintes)
 
-  checks += `
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
-            if node.func.attr not in [${methodesOk}]:
-                raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Appel à la méthode '{node.func.attr}' interdit !")`;
+  checks += contrainteMethode(methodesOk);
 
   if (value_contraintes.Break === true) {
-    checks += `
-        if isinstance(node, ast.Break):
-            raise SyntaxError(f"Utilisation interdite de break à la ligne {node.lineno}.\\n")`;
-  }
-
-  if (value_contraintes.Class === true) {
-    checks += `
-        if isinstance(node, ast.ClassDef):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! class à la ligne {node.lineno}! Comment oses tu !?")`;
+    checks += contraintesSimple("Break", "Attention !!! :( Utilisation d'un break à la ligne {node.lineno}.");
   }
 
   if (value_contraintes.Continue === true) {
-    checks += `
-        if isinstance(node, ast.Continue):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! continue à la ligne {node.lineno}! Comment oses tu !?")`;
+    checks += contraintesSimple("Continue", "Attention !!! :( Utilisation d'un Continue à la ligne {node.lineno}.");
   }
 
   if (value_contraintes.Del === true) {
-    checks += `
-        if isinstance(node, ast.Del):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! del à la ligne {node.lineno}! Comment oses tu !?")`;
+    checks += contraintesSimple("Del", "Attention !!! :( Utilisation d'un Del à la ligne {node.lineno}.");
   }
 
   if (value_contraintes.Dictionnaire === true) {
-    checks += `
-        if isinstance(node, ast.Dict):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Utilisation d'un dictionnaire à la ligne {node.lineno}! Comment oses tu !?")`;
+    checks += contraintesSimple("Dict", "Attention !!! :( Utilisation d'un dictionnaire à la ligne {node.lineno}.");
   }
 
   if (value_contraintes.Except === true) {
-    checks += `
-        if isinstance(node, (ast.ExceptHandler, ast.Try)):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! try/except/finally à la ligne {node.lineno}! Comment oses tu !?")`;
-  }
-
-  if (value_contraintes.For_in === true) {
-    checks += `
-        if isinstance(node, ast.For):
-            ok = False
-            if isinstance(node.iter, ast.Call):
-                if isinstance(node.iter.func, ast.Name):
-                    if node.iter.func.id == 'range':
-                        ok = True
-            if not ok:
-                raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Tu utilises 'in' dans ta boucle for à la ligne {node.lineno}! Comment oses tu !?")`;
-  }
-
-  if (value_contraintes.From === true) {
-    checks += `
-        if isinstance(node, ast.ImportFrom):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! from à la ligne {node.lineno}! Comment oses tu !?")`;
+    checks += contrainteExcept();
   }
 
   if (value_contraintes.Global === true) {
-    checks += `
-        if isinstance(node, ast.Global):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! global à la ligne {node.lineno}! Comment oses tu !?")`;
+    checks += contraintesSimple("Global", "Attention !!! :( Utilisation d'une variable globale à la ligne {node.lineno}.");
   }
 
-  if (value_contraintes.If_Boolean === true) {
-    checks += `
-        if isinstance(node, ast.If):
-            if not estBooleen(node.test):
-                raise SyntaxError("PROBLEMMMMMMMME !!!!! Un if ne peut prendre qu'un boolean ! ressaisi toi!")`;
-}
-  
-  if (value_contraintes.Import === true) {
-    checks += `
-        if isinstance(node, ast.Import):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! import à la ligne {node.lineno}! Comment oses tu !?")`;
+  if (value_contraintes.If_Boolean === true) {  
+    checks += contrainteIfBoolean();
+  }
+
+  if(value_contraintes.Import === true){
+    checks += contrainteImport();
   }
 
   if (value_contraintes.In === true) {
-    checks += `
-        if isinstance(node, ast.Compare) and any(isinstance(op, ast.In) for op in node.ops):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! 'in' à la ligne {node.lineno}! Comment oses tu !?")`;
+    checks += contrainteIn();
   }
 
   if (value_contraintes.Is === true) {
-    checks += `
-        if isinstance(node, ast.Compare) and any(isinstance(op, ast.Is) for op in node.ops):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! 'is' à la ligne {node.lineno}! Comment oses tu !?")`;
+    checks += contrainteIs(); 
   }
 
   if (value_contraintes.Lambda === true) {
-    checks += `
-        if isinstance(node, ast.Lambda):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! lambda à la ligne {node.lineno}! Comment oses tu !?")`;
+    checks += contraintesSimple("Lambda", "Attention !!! :( Utilisation de lambda à la ligne {node.lineno}.");
   }
 
   if (value_contraintes.Raise === true) {
-    checks += `
-        if isinstance(node, ast.Raise):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! raise à la ligne {node.lineno}! Comment oses tu !?")`;
+    checks += contraintesSimple("Raise", "Attention !!! :( Utilisation de raise à la ligne {node.lineno}.");
   }
 
   if (value_contraintes.Return === true) {
-    checks += `
-        if isinstance(node, ast.FunctionDef):
-            returns = 0
-            for n in ast.walk(node):
-                if isinstance(n, ast.Return):
-                    returns += 1
-            if returns > 1:
-                raise SyntaxError(f"La fonction {node.name} contient {returns} return au lieu d'un seul.\\n")`;
+    checks += contrainteReturn();
   }
 
   if (value_contraintes.Yield === true) {
-    checks += `
-        if isinstance(node, ast.Yield):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! yield à la ligne {node.lineno}! Comment oses tu !?")`;
+    checks += contraintesSimple("Yield", "Attention !!! :( Utilisation de yield à la ligne {node.lineno}.");
   }
-
-    if (value_contraintes.Yield === true) {
-    checks += `
-        if isinstance(node, ast.Yield):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! yield à la ligne {node.lineno}! Comment oses tu !?")`;
-  }
-
-
-
-  // CONTRAINTES DISPONIBLES
-  if(value_contraintes.Constant === true){
-    checks += `
-        if isinstance(node, ast.Constant):
-          raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Constant à la ligne {node.lineno}! Comment oses tu !?")`;
-  }
-
-  if(value_contraintes.Tuple === true){
-    checks += `
-      if isinstance(node, ast.Tuple):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Tuple à la ligne {node.lineno}! Comment oses tu !?")`;
-  }
-
-  if (value_contraintes.Set === true){
-    checks += `
-        if isinstance(node, ast.Set):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Set à la ligne {node.lineno}! Comment oses tu !?")`;
-  }
-  if (value_contraintes.Slice === true){
-    checks += `
-        if isinstance(node, ast.Slice):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Slice à la ligne {node.lineno}! Comment oses tu !?")`;
-  }
-
-  if (value_contraintes.Pass === true){
-    checks += `
-        if isinstance(node, ast.Pass):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! Slice à la ligne {node.lineno}! Comment oses tu !?")`;
-  }
-
-  if (value_contraintes.While === true){
-    checks += `
-        if isinstance(node, ast.While):
-            raise SyntaxError(f"PROBLEMMMMMMMME !!!!! While à la ligne {node.lineno}! Comment oses tu !?")`;
-  }
-  
 
   return `
 import ast

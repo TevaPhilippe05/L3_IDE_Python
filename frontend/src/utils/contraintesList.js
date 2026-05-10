@@ -10,11 +10,6 @@ export const contraintes_val = ref({
     description : "Interdit l'utilisation de l'instruction break. \nExemple: \n def interdit_break(): \n \tfor i in range(10): \n \t\tif (i ==5) : \n\t\t\t break \n\t\tprint(i) ",
     categorie : "autoriser/interdire"
   },
-  "Class":{
-    active : false,
-    description : "Interdit la définition de classes",
-    categorie : "autoriser/interdire"
-  },
   "Continue":{
     active : false,
     description : "Interdit l'utilisation de continue.\nExemple interdit:\n\tdef continue():\n\t\tfor i in range(10):\n\t\t\tif i == 5:\n\t\t\t\tcontinue",
@@ -35,17 +30,17 @@ export const contraintes_val = ref({
     description : "Interdit la gestion des exceptions.\nExemple interdit:\n\tdef except():\n\t\ttry:\n\t\t\tx = 1/0\n\t\texcept:\n\t\t\tpass",
     categorie : "autoriser/interdire"
   },
-  "From":{
-    active : false,
-    description : "Interdit l'importation ciblée.\nExemple interdit:\n\tfrom math import sqrt",
-    categorie : "autoriser/interdire"
-  },
   "Global":{
     active : false,
     description : "Interdit l'utilisation de variables globales.\nExemple interdit:\n\tx = 0\n\tdef global():\n\t\tglobal x\n\t\tx = 1",
     categorie : "autoriser/interdire"
   },
-  "For_in":{
+  "Import":{
+    active : false,
+    description : "Interdit les imports.\nExemple interdit:\n\timport math \n ou \n\t from math import sqrt",
+    categorie : "autoriser/interdire"
+  },
+  "In":{
     active : false,
     description : "Interdit 'in' dans une boucle for.\nExemple interdit:\n\tdef for_in():\n\t\tfor i in [1,2,3]:\n\t\t\tprint(i)",
     categorie : "autoriser/interdire"
@@ -54,17 +49,6 @@ export const contraintes_val = ref({
     active : false,
     description :"Interdit un non-booléen dans un if.\nExemple interdit:\n\tdef if_booleen():\n\t\tif 'toto':\n\t\t\tprint('tutu')",
     categorie : "autoriser/interdire"
-  },
-
-  "Import":{
-    active : false,
-    description : "Interdit les imports. \nExemple interdit:\n\timport math",
-    categorie : "autoriser/interdire"
-  },
-  "If_In":{
-    active : false,
-    description : "Interdit l'opérateur 'in' (l'appartenance). \n Exemple interdit: \n\t tab = [1,2,3,4,5] \n\t if 4 in tab:\n\t\tprint(ok) ",
-    categorie: "autoriser/interdire"
   },
   "Is":{
     active : false,
@@ -104,12 +88,3 @@ export const contraintes_val = ref({
 
 });
 
-
-export const additionnal_contraintes = [
-  /*"Constant",
-  "Tuple",
-  "Set",
-  "Slice",
-  "Pass",
-  "While"*/
-]
