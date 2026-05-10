@@ -26,7 +26,7 @@ _real_open = builtins.open
 
   // Appelé par Python quand un fichier est écrit
   pyodide.globals.set("js_notify_file", async (path, content) => {
-     // On ignore _content et on lit le vrai contenu du fichier depuis le FS
+     // on lit le vrai contenu du fichier depuis le FS
     const absPath = String(path);
     try {
       const finalContent = pyodide.FS.readFile(absPath, { encoding: "utf8" });

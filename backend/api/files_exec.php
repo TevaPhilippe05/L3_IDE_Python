@@ -86,7 +86,7 @@ if ($method === 'GET') {
 
     function listFiles($dir, $base) {
         $result = [];
-        $allowed = ['py', 'txt', 'json'];
+        $allowed = ['py', 'txt', 'json', 'csv'];
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir));
         foreach ($iterator as $file) {
             if (!$file->isFile()) continue;

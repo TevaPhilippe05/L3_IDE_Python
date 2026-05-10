@@ -6,7 +6,7 @@
         class="tooltipText-wrapper"
         ref="buttonRef"
     >
-        <img :src="props.srcImg" />
+        <img :src="props.srcImg" draggable="false" />
         <Teleport to="body">
           <span 
               v-if="tooltipVisible"
@@ -110,7 +110,7 @@ const hideTooltip = () => {
 
   opacity: 1;
   transition: opacity 0.2s;
-  z-index: 100;
+  z-index: 1500;
   pointer-events: none;
 }
 
