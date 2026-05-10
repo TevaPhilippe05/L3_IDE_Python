@@ -76,12 +76,12 @@ export const contraintes_val = ref({
     categorie : "autoriser/interdire"
   },
   "MethodesFichiers":{
-    active: false,
+    active: true,
     description: "Autorise les méthodes sur les fichiers.\nMéthodes autorisées:\n\tread(), readline(), readlines()\n\twrite(), writelines()\n\tclose()",
     categorie: "méthodes pythons"
   },
   "MethodesListes":{
-    active: false,
+    active: true,
     description: "Autorise les méthodes sur les listes.\nMéthodes autorisées:\n\tappend(), sort(), insert()\n\tremove(), pop(), index()\n\tcount(), reverse(), clear(), copy()",
     categorie: "méthodes pythons"
   }

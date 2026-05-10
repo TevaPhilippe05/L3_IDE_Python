@@ -12,74 +12,52 @@
         <input v-model="groupContraintesName" placeholder="Nom de l'ensemble de contraintes" class="input-nom" />
 
         <div class="contraintesColonnes">
-          <div class="colonne">
-
-            <h3>Contraintes activées</h3>
-
-            <div v-for = "(categories, bloc) in contrainteByCategorie(contraintesActives)" :key="bloc">
-              <h4>{{bloc}}</h4>
-              <div v-for = "(noms, categorie) in categories" :key="categorie">
-                <div class = "categorieHeader" @click="toggleCategorie('actif', categorie)">
-                {{categorie}}
-                <div @click.stop>
-                  <button @click="selectionnerCategorie('actif',noms)">□</button>
+            <div class="colonne">
+              <h3>Autorisé</h3>
+              <div v-for="(noms, categorie) in contrainteByCategorie(contraintesActives)" :key="categorie">
+                <div class="categorieHeader" @click="toggleCategorie('actif', categorie)">
+                  {{categorie}}
+                  <div class="categorieHeaderRight" @click.stop>
+                    <button @click="selectionnerCategorie('actif', noms)">
+                      {{ noms.every(nom => selectedActifsConstraintes.includes(nom)) ? '☑' : '□' }}
+                    </button>
+                  </div>
+                  <span>{{categorieOuverte.actif[categorie] !== false ? '▲' : '▼'}}</span>
                 </div>
-                <span> {{categorieOuverte.actif[categorie] !== false ? '▲' : '▼' }}</span>
+                <ul v-if="categorieOuverte.actif[categorie] !== false">
+                  <li v-for="name in noms" :key="name" :class="{ selected: selectedActifsConstraintes.includes(name) }" :title="copieContraintes[name]?.description" @click="ActiveContraintes(name)">
+                    {{ name }}
+                  </li>
+                </ul>
               </div>
-              <ul v-if="categorieOuverte.actif[categorie] !== false">
-                <li
-                  v-for="name in noms"
-                  :key="name"
-                  :class="{ selected: selectedActifsConstraintes.includes(name) }"
-                  :title = "copieContraintes[name]?.description"
-                  @click="ActiveContraintes(name)"
-                >
-                  {{ name }}
-                </li>
-              </ul>
             </div>
-          </div>
-        </div>
 
+            <div class="btnContraintes">
+              <button @click="retirer" :disabled="selectedActifsConstraintes.length === 0">Retirer</button>
+              <button @click="ajouter" :disabled="selectedInactifsConstraintes.length === 0">Ajouter</button>
+            </div>
 
-          <div class="btnContraintes">
-            <button @click="retirer" :disabled="selectedActifsConstraintes.length === 0">Retirer</button>
-            <button @click="ajouter" :disabled="selectedInactifsConstraintes.length === 0">Ajouter</button>
-          </div>
-
-          <div class="colonne">
-            <h3>Contraintes disponibles</h3>
-            <input
-              v-model="recherche"
-              placeholder="Chercher une contrainte"
-              class="search"
-            />
-            <div v-for = "(categories, bloc) in contrainteByCategorie(contraintesInactives)" :key="bloc">
-            <h4>{{bloc}}</h4>
-            <div v-for = "(noms, categorie) in categories" :key="categorie">
-              <div class = "categorieHeader" @click="toggleCategorie('inactif', categorie)">
-              {{categorie}}
-                <div @click.stop>
-                  <button @click="selectionnerCategorie('inactif',noms)">□</button>
+            <div class="colonne">
+              <h3>Interdit</h3>
+              <input v-model="recherche" placeholder="Chercher une contrainte" class="search" />
+              <div v-for="(noms, categorie) in contrainteByCategorie(contraintesInactives)" :key="categorie">
+                <div class="categorieHeader" @click="toggleCategorie('inactif', categorie)">
+                  {{categorie}}
+                  <div class="categorieHeaderRight" @click.stop>
+                    <button @click="selectionnerCategorie('inactif', noms)">
+                      {{ noms.every(nom => selectedInactifsConstraintes.includes(nom)) ? '☑' : '□' }}
+                    </button>
+                  </div>
+                  <span>{{categorieOuverte.inactif[categorie] !== false ? '▲' : '▼'}}</span>
                 </div>
-              <span> {{categorieOuverte.inactif[categorie] !== false ? '▲' : '▼' }}</span>
+                <ul v-if="categorieOuverte.inactif[categorie] !== false">
+                  <li v-for="name in noms" :key="name" :class="{ selected: selectedInactifsConstraintes.includes(name) }" :title="copieContraintes[name]?.description" @click="InactiveContraintes(name)">
+                    {{ name }}
+                  </li>
+                </ul>
+              </div>
             </div>
-            <ul v-if="categorieOuverte.inactif[categorie] !== false">
-              <li
-                v-for="name in noms"
-                :key="name"
-                :class="{ selected: selectedInactifsConstraintes.includes(name) }"
-                :title="copieContraintes[name]?.description"
-                @click="InactiveContraintes(name)"
-              >
-                {{ name }}
-              </li>
-            </ul>
           </div>
-          </div>
-        </div>
-        </div>
-
         <div class="closeFormConstraintes">
           <button class="btnAnnule" @click="closeForm">Annuler</button>
           <button class="btnSave" @click="saveForm">Sauvegarder</button>
@@ -147,7 +125,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { getAllContraintes, addContraintes, modifyContraintes, deleteContraintes } from '../utils/getData.js'
-import { contraintes_val, additionnal_contraintes } from '../utils/contraintesList.js'
+import { contraintes_val } from '../utils/contraintesList.js'
 
 const groupes = ref([])
 const touchContraintes = ref(false)
@@ -165,11 +143,14 @@ const categorieOuverte = reactive({actif:{}, inactif:{}})
 
 function initCopie() {
   copieContraintes.value = Object.keys(contraintes_val.value).reduce((tab, key) =>{
-    tab[key] = {active: false, description : contraintes_val.value[key].description, categorie: contraintes_val.value[key].categorie}
+    tab[key] = {
+      active: contraintes_val.value[key].active,
+      description: contraintes_val.value[key].description,
+      categorie: contraintes_val.value[key].categorie
+    }
     return tab
   }, {})
 }
-
 
 const contraintesActives = computed(() => {
   const res = {}
@@ -229,26 +210,17 @@ function InactiveContraintes(name) {
   }
 }
 
-function contrainteByCategorie(contraintes){
-  const groupes = {
-    "Interdire":{},
-    "Autoriser":{}
-  }
-
-  for (const[nom,val] of Object.entries(contraintes)){
-    const bloc = val.categorie === "méthodes pythons" ? "Autoriser":"Interdire"
+function contrainteByCategorie(contraintes) {
+  const res = {}
+  for (const [nom, val] of Object.entries(contraintes)) {
     const categorie = val.categorie
-    if (groupes[bloc][categorie] === undefined){
-      groupes[bloc][categorie]=[]
-    }
-    groupes[bloc][categorie].push(nom)
+    if (!res[categorie]) res[categorie] = []
+    res[categorie].push(nom)
   }
-  for (const bloc in groupes){
-    for(const categorie in groupes[bloc]){
-      groupes[bloc][categorie].sort()
-    }
+  for (const categorie in res) {
+    res[categorie].sort()
   }
-  return groupes
+  return res
 }
 
 function toggleCategorie(col, categorie){
@@ -682,6 +654,7 @@ h1 { margin-bottom: 20px; }
 
 .categorieHeader {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   padding: 6px 10px;
   background: #f5f5f5;
