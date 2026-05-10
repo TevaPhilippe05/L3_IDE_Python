@@ -45,7 +45,7 @@ export const contraintes_val = ref({
     description : "Interdit l'utilisation de in (sauf i in range).\nExemple interdit:\n\tdef for_in():\n\t\tfor i in [1,2,3]:\n\t\t\tprint(i)",
     categorie : "autoriser/interdire"
   },
-  "If_Boolean": {
+  "If_Condition": {
     active : false,
     description :"Interdit un non-booléen dans un if.\nExemple interdit:\n\tdef if_booleen():\n\t\tif 'toto':\n\t\t\tprint('tutu')",
     categorie : "autoriser/interdire"
@@ -55,7 +55,7 @@ export const contraintes_val = ref({
     description : "Interdit l'opérateur is. \nExemple interdit:\n\tdef is(x):\n\t\tif x is None:\n\t\t\tprint('nul')",
     categorie : "autoriser/interdire"
   },
-  "Lambda":{
+  "Fonction_Lambda":{
     active : false,
     description : "interdit les fonctions anonymes. \nExemple interdit:\n\tdef lambda():\n\t\tdouble = lambda x: x * 2",
     categorie : "autoriser/interdire"
@@ -65,7 +65,7 @@ export const contraintes_val = ref({
     description : "Interdit de lever des exceptions. \nExemple interdit:\n\tdef raise(x):\n\t\traise ValueError('erreur')",
     categorie : "autoriser/interdire"
   },
-  "Return":{
+  "Mutliple_return":{
     active : false,
     description : "Interdit l'utilisation du double return. \nExemple interdit\n def multi_return(): \n\t i=3\n\t return i \n\t return i+1",
     categorie : "limitation du nombre"

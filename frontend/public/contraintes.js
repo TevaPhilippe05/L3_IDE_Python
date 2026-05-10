@@ -141,7 +141,7 @@ function contraintes(code, value_contraintes) {
     checks += contraintesSimple("Global", "Attention !!! :( Utilisation d'une variable globale à la ligne {node.lineno}.");
   }
 
-  if (value_contraintes.If_Boolean === true) {  
+  if (value_contraintes.If_Condition === true) {  
     checks += contrainteIfBoolean();
   }
 
@@ -157,7 +157,7 @@ function contraintes(code, value_contraintes) {
     checks += contrainteIs(); 
   }
 
-  if (value_contraintes.Lambda === true) {
+  if (value_contraintes.Fonction_Lambda === true) {
     checks += contraintesSimple("Lambda", "Attention !!! :( Utilisation de lambda à la ligne {node.lineno}.");
   }
 
@@ -165,7 +165,7 @@ function contraintes(code, value_contraintes) {
     checks += contraintesSimple("Raise", "Attention !!! :( Utilisation de raise à la ligne {node.lineno}.");
   }
 
-  if (value_contraintes.Return === true) {
+  if (value_contraintes.Mutliple_return === true) {
     checks += contrainteReturn();
   }
 
