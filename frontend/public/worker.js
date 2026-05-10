@@ -26,7 +26,14 @@ _real_open = builtins.open
 
   // Appelé par Python quand un fichier est écrit
   pyodide.globals.set("js_notify_file", async (path, content) => {
-    await saveFileToServer(String(path), String(content)); 
+     // On ignore _content et on lit le vrai contenu du fichier depuis le FS
+    const absPath = String(path);
+    try {
+      const finalContent = pyodide.FS.readFile(absPath, { encoding: "utf8" });
+      await saveFileToServer(absPath, finalContent);
+    } catch (e) {
+      console.error("js_notify_file error:", e);
+    } 
   });
 
   ready = true;
@@ -138,6 +145,11 @@ class _TrackedFile:
             import os as _os
             js_notify_file(_os.path.abspath(self._path), _written_files[self._path])
     def __getattr__(self, name): return getattr(self._inner, name)
+    def close(self):
+        self._inner.close()
+        if self._path in _written_files:
+            import os as _os
+            js_notify_file(_os.path.abspath(self._path), _written_files[self._path])
 
 def _tracked_open(file, mode='r', *args, **kwargs):
     f = _real_open(file, mode, *args, **kwargs)
