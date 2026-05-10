@@ -79,6 +79,7 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
+import {activeGroupId} from "../utils/auth"
 
 // Nécessaire pour éviter le warning "You must define MonacoEnvironment.getWorkerUrl"
 self.MonacoEnvironment = {
@@ -89,7 +90,7 @@ import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js';
 import { openDefaultFile, initEditorUtils, saveFile, openFile, isAutomaticSaveActive, fullScreenActive, togglefullScreen } from '../utils/editorUtils.js';
 import { typeFile, typeTab } from "../utils/folderUtils.js";
 import { refreshOpenFile, getIsModifiedFileActive, listOpenFiles, isFileOpen, getFileActive, moveOpenFile, idFileActive } from "../utils/listOpenFilesUtils.js";
-import { getFilesForExecution, user_id } from "../utils/getData.js";
+import { getFilesForExecution, user_id, getUserGroups, getContraintes } from "../utils/getData.js";
 import TabFile from "./files/TabFile.vue";
 import Tooltip from "./ui/Tooltip.vue";
 import {contraintes_val} from "../utils/contraintesList";
@@ -430,30 +431,31 @@ const onDrop = (event) => {
 // ----------------------------------------------------------------
 // ------- appliquer les contraintes spécifiques d'un groupe ------
 // ----------------------------------------------------------------
-const API = import.meta.env.VITE_API_URL;
 
 async function getConstraintsEtu(){
-  const res = await fetch(`${API}/users_groups.php?id_user=${currentUser.value.id}`);
-  const data = await res.json();
 
-  if (!data.success || !data.data || data.data.length === 0) return {};
+  /* On récupère tous les groupde de l'étudiant*/
+  const groupes = await getUserGroups(currentUser.value.id)
+  if(!groupes.data || groupes.data.length ===0) return {}
 
-  const groupe = data.data[0];
-  if (!groupe.id_constraint) return {};
 
-  const contraintes = await fetch(`${API}/constraints.php?id_constraint=${groupe.id_constraint}`);
-  const dataC = await contraintes.json();
+  const groupe = groupes.data.find(g => g.id_group === activeGroupId.value) ?? groupes.data[0]  
+  if (!groupe.id_constraint) return {}
+
+  const dataC = await getContraintes(groupe.id_constraint)
+  if (!dataC.data) return {}
+
   if (!dataC.success || !dataC.data) return {}
   
-  const data2 =  JSON.parse(dataC.data.lvl_constraint)
-
-  const result = {};
-  const normalized = {};
-  for (const [key, val] of Object.entries(data2)) {
-    normalized[key] = typeof val === "object" ? val.active : val;
+  const values =  JSON.parse(dataC.data.lvl_constraint)
+  const res = {};
+  for (const [key, val] of Object.entries(values)) {
+    res[key] = typeof val === "object" ? val.active : val;
   }
-  return normalized;
+  return res;
+
 };
+
 
 
 
