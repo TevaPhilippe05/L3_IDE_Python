@@ -269,7 +269,7 @@ header {
   background-color: var(--color-gray-background);
   height: 29px;
   border-bottom: 1px solid var(--color-border);
-  overflow: hidden;
+  overflow: visible;
   flex-wrap: nowrap;
 }
 

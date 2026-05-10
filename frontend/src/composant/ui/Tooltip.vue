@@ -7,13 +7,15 @@
         ref="buttonRef"
     >
         <img :src="props.srcImg" />
-        <span 
-            v-if="tooltipVisible"
-            class="tooltipText"
-            :style="{ left: tooltipLeft + 'px' }"
-        >
-            {{ props.message }}
-        </span>
+        <Teleport to="body">
+          <span 
+              v-if="tooltipVisible"
+              class="tooltipText"
+              :style="{ top: tooltipTop + 'px', left: tooltipLeft + 'px' }"
+          >
+              {{ props.message }}
+          </span>
+        </Teleport>
     </button>
 
 </template>
@@ -31,6 +33,7 @@ const props = defineProps({
 const tooltipVisible = ref(false)
 const buttonRef = ref(null)
 const tooltipLeft = ref(0)
+const tooltipTop = ref(0)
 let timeout = null
 
 defineExpose({ 
@@ -42,22 +45,27 @@ const showTooltip = () => {
   timeout = setTimeout(async () => {
     tooltipVisible.value = true
 
-    await nextTick() // attendre que le tooltip soit rendu
-    const tooltip = buttonRef.value.querySelector('.tooltipText')
-    if (!tooltip) return
+    await nextTick()
+    const rect = buttonRef.value.getBoundingClientRect()
+    
+    tooltipTop.value = rect.bottom + 4
+    tooltipLeft.value = rect.left + rect.width / 2  // centré d'abord
 
-    const rect = tooltip.getBoundingClientRect()
-    let left = buttonRef.value.offsetWidth / 2
+    await nextTick() // attendre que le tooltip se place au bon endroit
+    
+    const tooltip = document.querySelector('.tooltipText')
+    if (tooltip) {
+      const tooltipRect = tooltip.getBoundingClientRect()
+      
+      if (tooltipRect.left < 0) {
+        tooltipLeft.value -= tooltipRect.left
+      }
+      
+      if (tooltipRect.right > window.innerWidth) {
+        tooltipLeft.value -= tooltipRect.right - window.innerWidth
+      }
+    }
 
-    // ajuster si le tooltip dépasse le bord droit
-    const overflowRight = rect.right - window.innerWidth
-    if (overflowRight > 0) left -= overflowRight
-
-    // ajuster si le tooltip dépasse le bord gauche
-    const overflowLeft = rect.left
-    if (overflowLeft < 0) left -= overflowLeft
-
-    tooltipLeft.value = left
   }, 500) 
 }
 
@@ -85,7 +93,7 @@ const hideTooltip = () => {
 }
 
 .tooltipText {
-  position: absolute;
+  position: fixed;
   top: 100%; 
   left: 50%;
   transform: translateX(-50%);
@@ -95,9 +103,10 @@ const hideTooltip = () => {
   color: var(--color-tooltip-text);
   padding: 4px 8px;
   border-radius: 4px;
-  font-size: 12px;
-  white-space: nowrap;
   font-size: 10px;
+  white-space: nowrap;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
 
   opacity: 1;
   transition: opacity 0.2s;
