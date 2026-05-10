@@ -87,19 +87,27 @@ function contrainteReturn(){
                 raise SyntaxError(f"Attention !!! :( Ta fonction {node.name} contient {returns} return a la place d'un seul.")`
 }
 
-
-function methodesAutorisées(value_contraintes){
-  const res = []
-  if (value_contraintes.MethodesFichiers == true){
-    res.push('"read"', '"readline"', '"readlines"', '"write"', '"writelines"', '"close"')
-  }
-  if(value_contraintes.MethodesListes == true){
-    res.push('"append"', '"sort"', '"insert"', '"remove"', '"pop"', '"index"', '"count"', '"reverse"', '"clear"', '"copy"')
-  }
-
-  return res.join(",")
+function contrainteOpen(){
+  return `
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'open':
+            raise SyntaxError(f"Attention !!! :( Utilisation de open() à la ligne {node.lineno}.")`
 }
 
+const all_methodes = [
+  "read", "readline", "readlines", "write", "writelines", "close",
+  "append", "sort", "insert", "remove", "pop", "index",
+  "count", "reverse", "clear", "copy", "open"
+]
+
+function methodesAutorisées(value_contraintes) {
+  const res = []
+  for (const nom of all_methodes) {
+    if (value_contraintes[nom] === true) {
+      res.push(`"${nom}"`)
+    }
+  }
+  return res.join(",")
+}
 
 function contraintes(code, value_contraintes) {
   const codeOk = gererCodePython(code);
@@ -163,6 +171,10 @@ function contraintes(code, value_contraintes) {
 
   if (value_contraintes.Yield === true) {
     checks += contraintesSimple("Yield", "Attention !!! :( Utilisation de yield à la ligne {node.lineno}.");
+  }
+  
+  if(value_contraintes.open === true){
+    checks += contrainteOpen();
   }
 
   return `

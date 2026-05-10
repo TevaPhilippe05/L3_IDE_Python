@@ -42,7 +42,7 @@ export const contraintes_val = ref({
   },
   "In":{
     active : false,
-    description : "Interdit 'in' dans une boucle for.\nExemple interdit:\n\tdef for_in():\n\t\tfor i in [1,2,3]:\n\t\t\tprint(i)",
+    description : "Interdit l'utilisation de in (sauf i in range).\nExemple interdit:\n\tdef for_in():\n\t\tfor i in [1,2,3]:\n\t\t\tprint(i)",
     categorie : "autoriser/interdire"
   },
   "If_Boolean": {
@@ -75,16 +75,101 @@ export const contraintes_val = ref({
     description : "Interdit l'utilisation du yield.\nExemple interdit:\n\t def yield():\n\t\tfor i in range(n):\n\t\t\tyield i*i",
     categorie : "autoriser/interdire"
   },
-  "MethodesFichiers":{
-    active: true,
-    description: "Autorise les méthodes sur les fichiers.\nMéthodes autorisées:\n\tread(), readline(), readlines()\n\twrite(), writelines()\n\tclose()",
-    categorie: "méthodes pythons"
+  "read":{
+    active : true,
+    description : "Autorise la méthode read().\nExemple:\n\tdef f():\n\t\tf = open('fichier.txt', 'r')\n\t\tx = f.read()",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes fichiers"
   },
-  "MethodesListes":{
-    active: true,
-    description: "Autorise les méthodes sur les listes.\nMéthodes autorisées:\n\tappend(), sort(), insert()\n\tremove(), pop(), index()\n\tcount(), reverse(), clear(), copy()",
-    categorie: "méthodes pythons"
+  "readline":{
+    active : true,
+    descriptiontrue: "Autorise la méthode readline().\nExemple:\n\tdef f():\n\t\tf = open('fichier.txt', 'r')\n\t\tlignes = f.readline()",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes fichiers"
+  },
+  "readlines":{
+    active : true,
+    description : "Autorise la méthode readlines().\nExemple:\n\tdef f():\n\t\tf = open('fichier.txt', 'r')\n\t\tlignes = f.readlines()",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes fichiers"
+  },
+  "write":{
+    active : true,
+    description : "Autorise la méthode write().\nExemple:\n\tdef f():\n\t\tf = open('fichier.txt', 'w')\n\t\tf.write('bonjour')",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes fichiers"
+  },
+  "writelines":{
+    active : true,
+    description : "Autorise la méthode writelines().\nExemple:\n\tdef f():\n\t\tf = open('fichier.txt', 'w')\n\t\tf.writelines(['a', 'b'])",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes fichiers"
+  },
+  "close":{
+    active : true,
+    description : "Autorise la méthode close().\nExemple:\n\tdef f():\n\t\tf = open('fichier.txt', 'r')\n\t\tf.close()",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes fichiers"
+  },
+  "append":{
+    active : true,
+    description : "Autorise la méthode append().\nExemple:\n\tdef f():\n\t\tl = [1,2,3]\n\t\tl.append(4)",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes listes"
+  },
+  "sort":{
+    active : true,
+    description : "Autorise la méthode sort().\nExemple:\n\tdef f():\n\t\tl = [3,1,2]\n\t\tl.sort()",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes listes"
+  },
+  "insert":{
+    active : true,
+    description : "Autorise la méthode insert().\nExemple:\n\tdef f():\n\t\tl = [1,2,3]\n\t\tl.insert(0, 0)",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes listes"
+  },
+  "remove":{
+    active : true,
+    description : "Autorise la méthode remove().\nExemple:\n\tdef f():\n\t\tl = [1,2,3]\n\t\tl.remove(2)",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes listes"
+  },
+  "pop":{
+    active : true,
+    description : "Autorise la méthode pop().\nExemple:\n\tdef f():\n\t\tl = [1,2,3]\n\t\tl.pop()",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes listes"
+  },
+  "index":{
+    active : true,
+    description : "Autorise la méthode index().\nExemple:\n\tdef f():\n\t\tl = [1,2,3]\n\t\tl.index(2)",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes listes"
+  },
+  "count":{
+    active : true,
+    description : "Autorise la méthode count().\nExemple:\n\tdef f():\n\t\tl = [1,1,2]\n\t\tl.count(1)",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes listes"
+  },
+  "reverse":{
+    active : true,
+    description : "Autorise la méthode reverse().\nExemple:\n\tdef f():\n\t\tl = [1,2,3]\n\t\tl.reverse()",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes listes"
+  },
+  "clear":{
+    active : true,
+    description : "Autorise la méthode clear().\nExemple:\n\tdef f():\n\t\tl = [1,2,3]\n\t\tl.clear()",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes listes"
+  },
+  "copy":{
+    active : true,
+    description : "Autorise la méthode copy().\nExemple:\n\tdef f():\n\t\tl = [1,2,3]\n\t\tl2 = l.copy()",
+    categorie : "méthodes pythons",
+    sousCategorie : "méthodes listes"
   }
-
 });
 

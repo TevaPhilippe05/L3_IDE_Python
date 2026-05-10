@@ -12,52 +12,84 @@
         <input v-model="groupContraintesName" placeholder="Nom de l'ensemble de contraintes" class="input-nom" />
 
         <div class="contraintesColonnes">
-            <div class="colonne">
-              <h3>Autorisé</h3>
-              <div v-for="(noms, categorie) in contrainteByCategorie(contraintesActives)" :key="categorie">
-                <div class="categorieHeader" @click="toggleCategorie('actif', categorie)">
-                  {{categorie}}
-                  <div class="categorieHeaderRight" @click.stop>
-                    <button @click="selectionnerCategorie('actif', noms)">
-                      {{ noms.every(nom => selectedActifsConstraintes.includes(nom)) ? '☑' : '□' }}
-                    </button>
-                  </div>
-                  <span>{{categorieOuverte.actif[categorie] !== false ? '▲' : '▼'}}</span>
+          <div class="colonne">
+            <h3>Interdit</h3>
+            <div v-for="(sousCategories, categorie) in contrainteByCategorie(contraintesActives)" :key="categorie">
+              <div class="categorieHeader" @click="toggleCategorie('actif', categorie)">
+                {{ categorie }}
+                <div class="categorieHeaderRight" @click.stop>
+                  <button @click="selectionnerCategorie('actif', Object.values(sousCategories).flat())">
+                    {{ Object.values(sousCategories).flat().every(nom => selectedActifsConstraintes.includes(nom)) ? '☑' : '□' }}
+                  </button>
                 </div>
-                <ul v-if="categorieOuverte.actif[categorie] !== false">
-                  <li v-for="name in noms" :key="name" :class="{ selected: selectedActifsConstraintes.includes(name) }" :title="copieContraintes[name]?.description" @click="ActiveContraintes(name)">
-                    {{ name }}
-                  </li>
-                </ul>
+                <span>{{ categorieOuverte.actif[categorie] !== false ? '▲' : '▼' }}</span>
               </div>
-            </div>
-
-            <div class="btnContraintes">
-              <button @click="retirer" :disabled="selectedActifsConstraintes.length === 0">Retirer</button>
-              <button @click="ajouter" :disabled="selectedInactifsConstraintes.length === 0">Ajouter</button>
-            </div>
-
-            <div class="colonne">
-              <h3>Interdit</h3>
-              <input v-model="recherche" placeholder="Chercher une contrainte" class="search" />
-              <div v-for="(noms, categorie) in contrainteByCategorie(contraintesInactives)" :key="categorie">
-                <div class="categorieHeader" @click="toggleCategorie('inactif', categorie)">
-                  {{categorie}}
-                  <div class="categorieHeaderRight" @click.stop>
-                    <button @click="selectionnerCategorie('inactif', noms)">
-                      {{ noms.every(nom => selectedInactifsConstraintes.includes(nom)) ? '☑' : '□' }}
-                    </button>
+              <div v-if="categorieOuverte.actif[categorie] !== false">
+                <div v-for="(noms, sousCat) in sousCategories" :key="sousCat">
+                  <div v-if="sousCat !== '_'" class="sousCategorieHeader" @click="toggleCategorie('actif', sousCat)">
+                    {{ sousCat }}
+                    <div class="categorieHeaderRight" @click.stop>
+                      <button @click="selectionnerCategorie('actif', noms)">
+                        {{ noms.every(nom => selectedActifsConstraintes.includes(nom)) ? '☑' : '□' }}
+                      </button>
+                    </div>
+                    <span>{{ categorieOuverte.actif[sousCat] !== false ? '▲' : '▼' }}</span>
                   </div>
-                  <span>{{categorieOuverte.inactif[categorie] !== false ? '▲' : '▼'}}</span>
+                  <ul v-if="sousCat === '_' || categorieOuverte.actif[sousCat] !== false">
+                    <li v-for="name in noms" :key="name"
+                      :class="{ selected: selectedActifsConstraintes.includes(name) }"
+                      :title="copieContraintes[name]?.description"
+                      @click="ActiveContraintes(name)">
+                      {{ name }}
+                    </li>
+                  </ul>
                 </div>
-                <ul v-if="categorieOuverte.inactif[categorie] !== false">
-                  <li v-for="name in noms" :key="name" :class="{ selected: selectedInactifsConstraintes.includes(name) }" :title="copieContraintes[name]?.description" @click="InactiveContraintes(name)">
-                    {{ name }}
-                  </li>
-                </ul>
               </div>
             </div>
           </div>
+
+  <div class="btnContraintes">
+    <button @click="retirer" :disabled="selectedActifsConstraintes.length === 0">Retirer</button>
+    <button @click="ajouter" :disabled="selectedInactifsConstraintes.length === 0">Ajouter</button>
+  </div>
+
+  <div class="colonne">
+    <h3>Autorisé</h3>
+    <input v-model="recherche" placeholder="Chercher une contrainte" class="search" />
+    <div v-for="(sousCategories, categorie) in contrainteByCategorie(contraintesInactives)" :key="categorie">
+      <div class="categorieHeader" @click="toggleCategorie('inactif', categorie)">
+        {{ categorie }}
+        <div class="categorieHeaderRight" @click.stop>
+          <button @click="selectionnerCategorie('inactif', Object.values(sousCategories).flat())">
+            {{ Object.values(sousCategories).flat().every(nom => selectedInactifsConstraintes.includes(nom)) ? '☑' : '□' }}
+          </button>
+        </div>
+        <span>{{ categorieOuverte.inactif[categorie] !== false ? '▲' : '▼' }}</span>
+      </div>
+      <div v-if="categorieOuverte.inactif[categorie] !== false">
+        <div v-for="(noms, sousCat) in sousCategories" :key="sousCat">
+          <div v-if="sousCat !== '_'" class="sousCategorieHeader" @click="toggleCategorie('inactif', sousCat)">
+            {{ sousCat }}
+            <div class="categorieHeaderRight" @click.stop>
+              <button @click="selectionnerCategorie('inactif', noms)">
+                {{ noms.every(nom => selectedInactifsConstraintes.includes(nom)) ? '☑' : '□' }}
+              </button>
+            </div>
+            <span>{{ categorieOuverte.inactif[sousCat] !== false ? '▲' : '▼' }}</span>
+          </div>
+          <ul v-if="sousCat === '_' || categorieOuverte.inactif[sousCat] !== false">
+            <li v-for="name in noms" :key="name"
+              :class="{ selected: selectedInactifsConstraintes.includes(name) }"
+              :title="copieContraintes[name]?.description"
+              @click="InactiveContraintes(name)">
+              {{ name }}
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
         <div class="closeFormConstraintes">
           <button class="btnAnnule" @click="closeForm">Annuler</button>
           <button class="btnSave" @click="saveForm">Sauvegarder</button>
@@ -146,7 +178,8 @@ function initCopie() {
     tab[key] = {
       active: contraintes_val.value[key].active,
       description: contraintes_val.value[key].description,
-      categorie: contraintes_val.value[key].categorie
+      categorie: contraintes_val.value[key].categorie,
+      sousCategorie: contraintes_val.value[key].sousCategorie ?? null
     }
     return tab
   }, {})
@@ -214,11 +247,15 @@ function contrainteByCategorie(contraintes) {
   const res = {}
   for (const [nom, val] of Object.entries(contraintes)) {
     const categorie = val.categorie
-    if (!res[categorie]) res[categorie] = []
-    res[categorie].push(nom)
-  }
-  for (const categorie in res) {
-    res[categorie].sort()
+    if (!res[categorie]) res[categorie] = {}
+    
+    if (val.sousCategorie) {
+      if (!res[categorie][val.sousCategorie]) res[categorie][val.sousCategorie] = []
+      res[categorie][val.sousCategorie].push(nom)
+    } else {
+      if (!res[categorie]["_"]) res[categorie]["_"] = []
+      res[categorie]["_"].push(nom)
+    }
   }
   return res
 }
@@ -666,10 +703,34 @@ h1 { margin-bottom: 20px; }
   user-select: none;
 }
 
+.categorieHeaderRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 50px;
+  justify-content: flex-end;
+}
+
 .categorieLabel {
   font-weight: 600;
   font-size: 1rem;
   margin: 6px 0 2px;
+}
+
+.sousCategorieHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px 4px 20px;
+  background: #ececec;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #555;
+  user-select: none;
+  margin-top: 4px;
 }
 
 </style>
