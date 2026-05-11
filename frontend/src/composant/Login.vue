@@ -68,7 +68,7 @@ async function seConnecter() {
         await resetModelDefault()
         majElementCopy()
         await refreshRacine()
-        router.push("/")
+        router.push(dataRes.data.enseignant === 2 ? "/gestion-utilisateurs" : "/")
     } else {
         erreur.value = dataRes.error || "Erreur de connexion au serveur."
     }
