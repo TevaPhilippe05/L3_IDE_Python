@@ -159,18 +159,18 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { getAllContraintes, addContraintes, modifyContraintes, deleteContraintes } from '../utils/getData.js'
 import { contraintes_val } from '../utils/contraintesList.js'
 
-const groupes = ref([])
-const touchContraintes = ref(false)
-const modifierActivate = ref(false)
-const groupContraintesName = ref('')
-const idGroupe = ref(null)
-const ouvertConstraint = ref(null)
-const contraintegASupprimer = ref(null)
-const recherche = ref('')
-const selectedActifsConstraintes = ref([])
-const selectedInactifsConstraintes = ref([])
-const copieContraintes = ref({})
-const categorieOuverte = reactive({actif:{}, inactif:{}})
+const groupes = ref([]) //Liste de l'ensemble des groupes de contraintes qui existent dans la base de donnée
+const touchContraintes = ref(false) //Constante stockant l'état (ouvert/éteint) du formulaire de modification/creation
+const modifierActivate = ref(false) //Constant stockant si on modifie ou creer une ensemble de contraintes (true = modifier, false = creation)
+const groupContraintesName = ref('') //Nom saisit de l'ensemble de contraintes
+const idGroupe = ref(null) //id de l'ensemble de contrainte que l'on manipule
+const ouvertConstraint = ref(null) //id de l'ensemble dont le détail est affiché (toggle)
+const contraintegASupprimer = ref(null) //enemble à supprimé
+const recherche = ref('') // texte saisi dans la barre de recherche de la colonne inactifs
+const selectedActifsConstraintes = ref([]) // liste des contraintes sélectionnées dans la colonne "Interdit"
+const selectedInactifsConstraintes = ref([]) // liste des contraintes sélectionnées dans la colonne "Autorisé"
+const copieContraintes = ref({}) // copie locale de contraintes_val modifiée
+const categorieOuverte = reactive({actif:{}, inactif:{}}) // état ouvert/fermé de chaque catégorie dans les deux colonnes
 
 
 function initCopie() {
