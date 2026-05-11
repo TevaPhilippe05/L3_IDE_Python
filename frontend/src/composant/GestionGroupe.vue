@@ -13,6 +13,22 @@
       <p v-if="createError" class="error">{{ createError }}</p>
     </div>
 
+
+    <div v-if="groupEnEdit" class="divModification">
+      <div class="Modification">
+        <h2>Modifier le groupe</h2>
+        <div class="create-form">
+          <input v-model="editNom" placeholder="Nom du groupe" @keyup.enter="saveEdit" />
+          <input v-model="editCle" placeholder="Clé d'inscription" @keyup.enter="saveEdit" />
+        </div>
+        <p v-if="editError" class="error">{{ editError }}</p>
+        <div class="footer">
+          <button @click="saveEdit" :disabled="!editNom.trim() || !editCle.trim()" class="btn-add btn-small">Enregistrer</button>
+          <button class="btn-small" @click="closeEdit">Annuler</button>
+        </div>
+      </div>
+    </div>
+
     <div v-if="contraintesVues" class="divModification">
       <div class="Modification">
         <h2>Détail des contraintes</h2>
@@ -87,6 +103,7 @@
             <span class="group-nom">{{ group.nom }}</span>
             <span class="group-cle">Clé : <strong>{{ group.cle }}</strong></span>
           </div>
+            <button class="btn-edit" @click.stop="ouvrirEdit(group)">Modifier</button>
             <button class="btn-delete" @click.stop="demanderSuppression(group.id)">Supprimer</button>
         </div>
 
@@ -167,6 +184,11 @@ const groupeASupprimer = ref(null)
 
 const contraintesVues = ref(false)
 const contraintesDetail = ref([])
+
+const groupEnEdit = ref(null)
+const editNom = ref("")
+const editCle = ref("")
+const editError = ref("")
 
 const touchMembres = ref(false)
 const groupEnEdition = ref(null)
@@ -277,6 +299,48 @@ function voirContraintes(group) {
     contraintesDetail.value = res
   } catch { contraintesDetail.value = {} }
   contraintesVues.value = true
+}
+
+function ouvrirEdit(group) {
+  groupEnEdit.value = group
+  editNom.value = group.nom
+  editCle.value = group.cle
+  editError.value = ""
+}
+
+function closeEdit() {
+  groupEnEdit.value = null
+}
+
+async function saveEdit() {
+  editError.value = ""
+  if (!editNom.value.trim() || !editCle.value.trim()) return
+
+  const doublon = groups.value.some(
+    g => g.nom.toLowerCase() === editNom.value.trim().toLowerCase() && g.id !== groupEnEdit.value.id
+  )
+  if (doublon) {
+    editError.value = "Un groupe avec ce nom existe déjà !"
+    return
+  }
+
+  const res = await fetch(`${API}/groups.php`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      id: groupEnEdit.value.id,
+      nom: editNom.value.trim(),
+      cle: editCle.value.trim(),
+      id_constraint: groupEnEdit.value.id_constraint ?? null
+    })
+  })
+  const data = await res.json()
+  if (data.success) {
+    closeEdit()
+    await loadGroups()
+  } else {
+    editError.value = data.error
+  }
 }
 
 onMounted(async () => {
@@ -640,6 +704,20 @@ h1 {
 .group-cle {
   font-size: 0.9rem; 
   color: #555;
+}
+
+.btn-edit {
+  padding: 5px 12px;
+  background: white;
+  color: #333;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.btn-edit:hover {
+  background: #f0f0f0;
 }
 
 .btn-delete {

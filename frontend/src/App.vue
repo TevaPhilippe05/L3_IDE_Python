@@ -25,12 +25,14 @@
 import Header from "./composant/Header.vue"
 import Login from "./composant/Login.vue"
 import { ref, computed, onMounted } from "vue"
+import { useRouter } from "vue-router"
 import { isLoggedIn, login } from "./utils/auth"
 import { sidebarWidth, majElementCopy } from "./utils/folderUtils"
 import { refreshRacine } from "./utils/treeUtils"
 import { resetEditor, resetModelDefault } from "./utils/editorUtils"
 
 const AUTH_URL = import.meta.env.VITE_AUTH_URL
+const router = useRouter()
 
 const menuFileOpen  = ref(false)
 
@@ -66,6 +68,7 @@ onMounted(async () => {
       await resetModelDefault()
       majElementCopy()
       await refreshRacine()
+      router.push(data.data.enseignant === 2 ? "/gestion-utilisateurs" : "/")
     }
   } catch (e) {
     console.error("Erreur validation CAS :", e)

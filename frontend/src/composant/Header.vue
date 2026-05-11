@@ -19,10 +19,23 @@
       />
      
       <nav class="nav_centre">
-        <RouterLink to="/" class="routerLink">Editeur</RouterLink>
-        <RouterLink v-if="isEnseignant" to="/ensemble-contraintes" class="routerLink">Gestion des ensembles de contraintes</RouterLink>
-        <RouterLink v-if="isEnseignant" to="/gestion-groupe" class="routerLink">Gestion des groupes</RouterLink>
-        <RouterLink v-else to="/inscription" class="routerLink">Inscription aux groupes</RouterLink>
+        <!-- Vue admin (enseignant = 2) -->
+        <template v-if="currentUser?.enseignant === 2">
+          <RouterLink to="/gestion-utilisateurs" class="routerLink">Gestion des utilisateurs</RouterLink>
+        </template>
+
+        <!-- Vue enseignant (enseignant = 1) -->
+        <template v-else-if="currentUser?.enseignant === 1">
+          <RouterLink to="/" class="routerLink">Editeur</RouterLink>
+          <RouterLink to="/ensemble-contraintes" class="routerLink">Gestion des ensembles de contraintes</RouterLink>
+          <RouterLink to="/gestion-groupe" class="routerLink">Gestion des groupes</RouterLink>
+        </template>
+
+        <!-- Vue étudiant (enseignant = 0) -->
+        <template v-else>
+          <RouterLink to="/" class="routerLink">Editeur</RouterLink>
+          <RouterLink to="/inscription" class="routerLink">Inscription aux groupes</RouterLink>
+        </template>
       </nav>
         
       <nav class="nav_droite">
@@ -48,8 +61,8 @@
 
         <!-- <button>Thème</button> -->
 
-        <button v-if="isSuperuser" @click="toggleRole" class="btn-toggle-role">
-          {{ isEnseignant ? 'Vue élève' : 'Vue enseignant' }}
+        <button v-if="isAdmin" @click="cyclerVue" class="btn-toggle-role">
+          {{ labelVueSuivante }}
         </button>
 
         <span
@@ -115,7 +128,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { useRoute, useRouter } from 'vue-router';
-import { currentUser, logout, isEnseignant, isSuperuser, toggleRole, activeGroupId, setActiveGroup } from "../utils/auth"
+import { currentUser, logout, isEnseignant, isAdmin, activeGroupId, setActiveGroup } from "../utils/auth"
 import { fullScreenActive, saveFile, isAutomaticSaveActive, toggleSaveAutomatic } from "../utils/editorUtils";
 import { listOpenFiles } from "../utils/listOpenFilesUtils";
 import { idFileActive, getFileActive } from "../utils/listOpenFilesUtils";
@@ -155,7 +168,26 @@ const closeGroupSelector = (event) => {
   }
 }
 
-// Recharge si le rôle change (superuser bascule vue élève/enseignant)
+const labelVueSuivante = computed(() => {
+  const e = currentUser.value?.enseignant
+  if (e === 2) return 'Vue enseignant'
+  if (e === 1) return 'Vue élève'
+  return 'Vue admin'
+})
+
+function cyclerVue() {
+  if (!currentUser.value) return
+  const e = currentUser.value.enseignant
+  let next, destination
+  if (e === 2) { next = 1; destination = '/' }
+  else if (e === 1) { next = 0; destination = '/' }
+  else { next = 2; destination = '/gestion-utilisateurs' }
+  currentUser.value.enseignant = next
+  localStorage.setItem("currentUser", JSON.stringify(currentUser.value))
+  router.push(destination)
+}
+
+// Recharge si le rôle change (admin bascule vue élève/enseignant)
 watch(isEnseignant, () => chargerMesGroupes())
 
 const isLoggingOut = ref(false)
