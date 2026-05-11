@@ -210,10 +210,16 @@ async function seDeconnecter() {
         if (file.isModified) await saveFile(file.id)
     }
     closeSideBar()
-    logout()
-    if (import.meta.env.VITE_USE_CAS !== "true") {
-        router.push('/')
+
+    if (import.meta.env.VITE_USE_CAS === "true") {
+        localStorage.removeItem("currentUser")
+        localStorage.removeItem("activeGroupId")
+        window.location.href = "https://cas-usmb.grenet.fr/logout"
+        return
     }
+
+    logout()
+    router.push('/')
 }
 
 
