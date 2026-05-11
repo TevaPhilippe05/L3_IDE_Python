@@ -211,7 +211,9 @@ async function seDeconnecter() {
     }
     closeSideBar()
     logout()
-    router.push('/')
+    if (import.meta.env.VITE_USE_CAS !== "true") {
+        router.push('/')
+    }
 }
 
 
