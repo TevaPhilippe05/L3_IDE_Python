@@ -108,7 +108,7 @@ import { refreshRacine } from "../utils/treeUtils.js";
 
 const AUTO_SAVE_DELAY = 15000;
 
-const decalageLigne = 69 // différence entre le nombre de ligne réel et celui du code de l'utilisateur, pour l'affichage des erreurs
+const decalageLigne = 82 // différence entre le nombre de ligne réel et celui du code de l'utilisateur, pour l'affichage des erreurs
 let errorComposeActive = false;
 
 const editorContainer = ref(null);

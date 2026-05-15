@@ -159,12 +159,25 @@ def _tracked_open(file, mode='r', *args, **kwargs):
 
 builtins.open = _tracked_open
 
+_builtins_ref = builtins
+
+# Purge les variables résiduelles de l'exécution précédente
+import types as _types
+_protected = {'js_print', 'js_notify_file'}
+_to_delete = [k for k in list(globals().keys()) 
+              if not k.startswith('_') 
+              and k not in _protected
+              and not isinstance(globals()[k], _types.ModuleType)]
+for _k in _to_delete:
+    del globals()[_k]
+del _to_delete
+
 try:
 ${indentedUserCode.split("\n").map(l => " " + l).join("\n")}
 except Exception:
     traceback.print_exc()
 finally:
-    builtins.open = _real_open
+    _builtins_ref.open = _real_open
 `;
 
   try {
