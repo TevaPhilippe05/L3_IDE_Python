@@ -43,10 +43,8 @@ function contrainteExcept(){
             raise SyntaxError(f"Attention !!! :(  Tu utilises try/except à la ligne {node.lineno}.")`
 }
 
-function contrainteIn() {
-  return `
-        if isinstance(node, ast.Compare) and any(isinstance(op, ast.In) for op in node.ops):
-            raise SyntaxError(f"Utilisation interdite de 'in' à la ligne {node.lineno}.")
+function contraintefor_X_in_(){
+  return`
         if isinstance(node, ast.For):
             ok = False
             if isinstance(node.iter, ast.Call):
@@ -54,7 +52,15 @@ function contrainteIn() {
                     if node.iter.func.id == 'range':
                         ok = True
             if not ok:
-                raise SyntaxError(f"Attention !!! :( Tu ne peux pas mettre in dans une boucle for sauf pour range à la ligne {node.lineno}.")`
+                raise SyntaxError(f"Attention !!! :( Tu ne peux pas mettre in dans une boucle for sauf pour range à la ligne {node.lineno}.")
+  `
+}
+
+function contrainteif_X_in_() {
+  return `
+        if isinstance(node, ast.Compare) and any(isinstance(op, ast.In) for op in node.ops):
+            raise SyntaxError(f"Utilisation interdite de 'in' à la ligne {node.lineno}.")`
+        
 }
 
 function contrainteIfBoolean(){
@@ -93,30 +99,37 @@ function contrainteOpen(){
             raise SyntaxError(f"Attention !!! :( Utilisation de open() à la ligne {node.lineno}.")`
 }
 
-const all_methodes = [
-  "read", "readline", "readlines", "write", "writelines", "close",
-  "append", "sort", "insert", "remove", "pop", "index",
-  "count", "reverse", "clear", "copy", "open"
-]
+const all_methodes = [ "read", "readline", "readlines", "write", "writelines", "close", "open", "append"]
+const all_methodes_dico = ["keys", "values", "items", "get", "update", "pop", "clear", "copy"]
 
-function methodesAutorisées(value_contraintes) {
+function methodesInterdites(value_contraintes) {
+  if (value_contraintes.Tout_paradigme_objet === true) {
+    return null
+  }
   const res = []
   for (const nom of all_methodes) {
-    if (value_contraintes[nom] === true) {
-      res.push(`"${nom}"`)
-    }
+    if (value_contraintes[nom] === true) res.push(`"${nom}"`)
+  }
+  if (value_contraintes.Tout_dictionnaire === true) {
+    for (const nom of all_methodes_dico) res.push(`"${nom}"`)
   }
   return res.join(",")
 }
+
+function contrainteMethode(methodesInterdites){
+  return ` 
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if node.func.attr in [${methodesInterdites}]:
+                raise SyntaxError(f"Attention !!! :( Appel à la méthode '{node.func.attr}' interdit.")`;
+}
+
 
 function contraintes(code, value_contraintes) {
   const codeOk = gererCodePython(code);
 
   let checks = "";
-  const methodesOk = methodesAutorisées(value_contraintes)
-
-  checks += contrainteMethode(methodesOk);
-
+  
+  const methodesOk = methodesInterdites(value_contraintes)
   if (value_contraintes.Break === true) {
     checks += contraintesSimple("Break", "Attention !!! :( Utilisation d'un break à la ligne {node.lineno}.");
   }
@@ -141,16 +154,20 @@ function contraintes(code, value_contraintes) {
     checks += contraintesSimple("Global", "Attention !!! :( Utilisation d'une variable globale à la ligne {node.lineno}.");
   }
 
-  if (value_contraintes.If_Boolean === true) {  
+  if (value_contraintes.Condition === true) {  
     checks += contrainteIfBoolean();
   }
 
   if(value_contraintes.Import === true){
     checks += contrainteImport();
   }
+  
+  if (value_contraintes.for_X_in_ === true) {
+    checks += contraintefor_X_in_();
+  }
 
-  if (value_contraintes.In === true) {
-    checks += contrainteIn();
+  if (value_contraintes.if_X_in_ === true) {
+    checks += contrainteif_X_in_();
   }
 
   if (value_contraintes.Is === true) {
@@ -172,11 +189,28 @@ function contraintes(code, value_contraintes) {
   if (value_contraintes.Yield === true) {
     checks += contraintesSimple("Yield", "Attention !!! :( Utilisation de yield à la ligne {node.lineno}.");
   }
-  
-  if(value_contraintes.open === true){
-    checks += contrainteOpen();
+
+  if (value_contraintes.Tout_paradigme_objet === true) {
+    const methodesDicoAutorisees = value_contraintes.Tout_dictionnaire !== true 
+      ? all_methodes_dico.map(m => `"${m}"`).join(",") 
+      : ""
+      
+    checks += `
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if node.func.attr not in [${methodesDicoAutorisees}]:
+                raise SyntaxError(f"Attention !!! :( Appel de méthode interdit à la ligne {node.lineno}.")`
+    checks += contraintesSimple("ClassDef", "Attention !!! :( Définition de classe interdite à la ligne {node.lineno}.")
+    checks += contrainteOpen()
+  } else {
+    if (methodesOk !== null) {
+      checks += contrainteMethode(methodesOk)
+    }
   }
 
+  if (value_contraintes.Tout_dictionnaire === true) {
+    checks += contraintesSimple("Dict", "Attention !!! :( Utilisation d'un dictionnaire à la ligne {node.lineno}.")
+  }
+  
   return `
 import ast
 

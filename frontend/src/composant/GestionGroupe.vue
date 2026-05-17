@@ -32,15 +32,20 @@
     <div v-if="contraintesVues" class="divModification">
       <div class="Modification">
         <h2>Détail des contraintes</h2>
-    <div v-for="(contraintes, categorie) in contraintesDetail" :key="categorie">
-      <p class="categorieLabel">{{ categorie }}</p>
-      <ul class="contraintes-detail">
-        <li v-for="c in contraintes" :key="c.nom" :title="c.description">
-          {{ c.nom }}
-        </li>
-      </ul>
-    </div>
-    <p v-if="Object.keys(contraintesDetail).length === 0" class="empty-item">Aucune contrainte activée.</p>
+        <div class="contraintes_div">
+        <div v-for="(contraintes, categorie) in contraintesDetail" :key="categorie">
+          <div class="categorieHeader" @click="toggleDetailCategorie(categorie)">
+            <strong>{{ categorie }}</strong>
+            <span>{{ detailCategorieOuverte[categorie] !== false ? '▲' : '▼' }}</span>
+          </div>
+          <ul v-if="detailCategorieOuverte[categorie] !== false" class="contraintes-detail">
+            <li v-for="c in contraintes" :key="c.nom" :title="c.description">
+              {{ c.nom }}
+            </li>
+          </ul>
+        </div>
+        </div>
+        <p v-if="Object.keys(contraintesDetail).length === 0" class="empty-item">Aucune contrainte activée.</p>
         <div class="footer">
           <button class="btn-small" @click="contraintesVues = false">Fermer</button>
         </div>
@@ -184,6 +189,7 @@ const groupeASupprimer = ref(null)
 
 const contraintesVues = ref(false)
 const contraintesDetail = ref([])
+const detailCategorieOuverte = ref({})
 
 const groupEnEdit = ref(null)
 const editNom = ref("")
@@ -299,6 +305,14 @@ function voirContraintes(group) {
     contraintesDetail.value = res
   } catch { contraintesDetail.value = {} }
   contraintesVues.value = true
+}
+
+function toggleDetailCategorie(categorie) {
+  if (detailCategorieOuverte.value[categorie] === undefined) {
+    detailCategorieOuverte.value[categorie] = false
+  } else {
+    detailCategorieOuverte.value[categorie] = !detailCategorieOuverte.value[categorie]
+  }
 }
 
 function ouvrirEdit(group) {
@@ -551,9 +565,11 @@ h1 {
   padding: 30px;
   width: 700px;
   max-width: 95vw;
+  height: 500px;        
   display: flex;
   flex-direction: column;
   gap: 18px;
+  overflow: hidden;
 }
 
 .Modification h2 { margin: 0; }
@@ -662,6 +678,24 @@ h1 {
   font-size: 0.9rem;
   border-radius: 4px;
   background: #f9f9f9;
+}
+
+.categorieHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  background: #f5f5f5;
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+  margin-bottom: 4px;
+}
+
+.contraintes_div{
+  flex: 1;
+  max-height: 400px;
+  overflow-y: auto;
 }
 
 .groups-list { 

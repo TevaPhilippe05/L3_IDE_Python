@@ -49,8 +49,8 @@
           </div>
 
   <div class="btnContraintes">
-    <button @click="retirer" :disabled="selectedActifsConstraintes.length === 0">Retirer</button>
-    <button @click="ajouter" :disabled="selectedInactifsConstraintes.length === 0">Ajouter</button>
+    <button @click="autoriser" :disabled="selectedActifsConstraintes.length === 0">Autoriser</button>
+    <button @click="interdir" :disabled="selectedInactifsConstraintes.length === 0">Interdir</button>
   </div>
 
   <div class="colonne">
@@ -283,7 +283,7 @@ function selectionnerCategorie(col, noms){
   }
 }
 
-function ajouter() {
+function interdir() {
   let select = selectedInactifsConstraintes.value;
 
   for (let i = 0; i < select.length; i++) {
@@ -298,7 +298,7 @@ function ajouter() {
 }
 
 
-function retirer() {
+function autoriser() {
   let select = selectedActifsConstraintes.value;
 
   for (let i = 0; i < select.length; i++) {
