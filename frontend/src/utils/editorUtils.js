@@ -21,9 +21,9 @@ export const fullScreenActive = ref(false) // indique si l'éditeur est en mode 
 export function initEditorUtils({ editor }) {
   editorInstance = editor
 
-  editor.onDidChangeModelContent(() => { // pour garder à jour le isModified du fichier ouvert actif
+  editor.onDidChangeModelContent(() => { // est appelé quand on modifie le contenu de l'éditeur
     if(idFileActive.value != null){
-      setIsModified(isModified())      
+      setIsModified(isModified())      // indique que le fichier actif a été modifié
     }
   })
 }
