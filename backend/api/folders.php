@@ -2,7 +2,6 @@
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE");
 header("Access-Control-Allow-Headers: Content-Type");
-// header("Content-Type: application/json");
 header("Access-Control-Expose-Headers: Content-Disposition");
 
 
@@ -188,6 +187,8 @@ if ($method === 'GET') {
     if ($download) {
         $zipPath = sys_get_temp_dir() . '/' . uniqid() . '.zip';
 
+         $folderPath = realpath($folderPath);
+        
         if($userName != ""){ // si le dossier téléchargé est la racine, on prend le nom de l'utilisateur comme nom pour le dossier zippé
             $zipName = $userName . '.zip';
             $folderBaseName = $userName ;
@@ -207,7 +208,6 @@ if ($method === 'GET') {
             RecursiveIteratorIterator::LEAVES_ONLY
         );
 
-
         foreach ($files as $file) {
             if (!$file->isDir()) {
                 $filePath = $file->getRealPath();
@@ -221,7 +221,6 @@ if ($method === 'GET') {
                     substr($filePath, strlen($folderPath . DIRECTORY_SEPARATOR))
                 );
 
-                // $relativePath = $folderBaseName . '/' . str_replace('\\', '/', substr($filePath, strlen(dirname($folderPath) . DIRECTORY_SEPARATOR)));
                 $zip->addFile($filePath, $relativePath);
             }
         }
