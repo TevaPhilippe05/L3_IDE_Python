@@ -263,7 +263,7 @@ const closeMenu = () => {
 
 // Surveille si le fichier ouvert actif est modifié ou non
 const isModifiedFileActive = computed(() => {
-  const file = getFileActive()
+  const file = listOpenFiles.value.find(f => f.id === idFileActive.value)
   return file ? file.isModified : false
 })
 

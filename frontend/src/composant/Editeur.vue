@@ -104,6 +104,8 @@ import Tooltip from "./ui/Tooltip.vue";
 import {contraintes_val} from "../utils/contraintesList";
 import {currentUser} from "../utils/auth";
 import { refreshRacine } from "../utils/treeUtils.js";
+import { pyodideReady, workerInstance, setWorkerMessageHandler} from "../utils/workerUtils.js";
+import { initWorker } from "../utils/workerUtils";
 
 
 const AUTO_SAVE_DELAY = 15000;
@@ -116,78 +118,15 @@ let editor = null;
 
 const consoleContainer = ref(null);
 
-let consoleContent = "";
+let consoleContent = ""; // Contenu de la console
 
-let worker = null;
-const pyodideReady = ref(false);
+const isRunning = ref(false); // indique si du code est en court d'exécution
 
-const isRunning = ref(false);
-
-let lastEditTime = null;
 let debounceTimer = null
 
 const divTabFiles = ref(null);
 
 const isDragOverEditorTab = ref(false) // Indique si editorTab doit prendre la classe drag-over ou non
-
-async function executeWorker(){
-
-  worker = new Worker("/worker.js");
-
-  worker.onmessage = async (e) => {
-
-    switch (e.data.type) {
-      case "ready": // Signale quand l'ide est prêt à exécuter un code
-        pyodideReady.value = true;
-        worker.postMessage({
-          type: 'config',
-          apiURL: import.meta.env.VITE_API_URL,
-          userID: user_id.value
-        });
-        break;
-
-      case "stdout": // sortie classique
-        let result = e.data.data
-        if(errorComposeActive){ // Si une erreur du tyoe NameError a été détecté au stdout précédent, on l'affiche maintenant
-          afficheErreurCompose(result)
-        } else if(typeof result === "string" &&  result.includes("Traceback (most recent call last):")){ // Détecte les erreurs du type NameError
-          addLog("[ERROR]\n\n","error_titre");
-          errorComposeActive = true;
-        }else{ // Affiche en console les sorties basiques (print)
-          addLog(result)
-        }
-        break;
-
-      case "done": // Exécution terminée
-        addLog("\n[Done]\n\n","done_titre")
-        errorComposeActive = false;
-        isRunning.value = false;
-        break;
-
-      case "error": // Erreur avant le lancement de l'exécution
-        afficheErreurBasique(e.data.error)
-        
-        addLog("\n[Done]\n\n","done_titre") // Affichage exécution terminée
-        isRunning.value = false;
-        break;
-      
-      case "file_written": // L'utilisateur à modifier un fichier via son propre code python
-        await refreshRacine() // mets à jour l'affichage des fichiers dans le gestionnaire de fichier
-        await refreshOpenFile(e.data.idFile) // mets à jour le contenu du fichier modifié s'il est ouvert dans la bar des onglets des fichiers ouverts
-        break;
-    }
-  };
-
-  worker.postMessage({
-    code: `
-  import time
-
-  for i in range(5):
-      print("tick", i)
-      time.sleep(1)
-  `
-  });
-}
 
 
 // ---------------------------------------------
@@ -331,7 +270,7 @@ const run = async () => {
   const contraintesEtu = await getConstraintsEtu()
   const projectFiles = await getFilesForExecution()
 
-  worker.postMessage({
+  workerInstance.value.postMessage({
     code, 
     contraintes: contraintesEtu,
     projectFiles: projectFiles,
@@ -341,26 +280,23 @@ const run = async () => {
 
 // Pour stopper le code
 const stopCode = () => {
-  if(isRunning.value){
-    if (worker) {
-      worker.terminate();
-      addLog("Execution interrupted\n","info");
-      worker = null;
-      isRunning.value = false;
-      // recrée le worker pour la prochaine exécution
-      executeWorker();
-    }
+  if(isRunning.value && workerInstance.value){
+    workerInstance.value.terminate();
+    addLog("Execution interrupted\n","info");
+    workerInstance.value = null;
+    isRunning.value = false;
+    // recrée le worker pour la prochaine exécution
+    initWorker(import.meta.env.VITE_API_URL, user_id.value)
   }
 }
 
 // Pour stopper le code en quittant la page
 const stopCodeQuitter = () => {
-  if(isRunning.value){
-    if (worker) {
-      worker.terminate();
-      worker = null;
-      isRunning.value = false;
-    }
+  if(isRunning.value && workerInstance.value){
+    workerInstance.value.terminate();
+    workerInstance.value = null;
+    isRunning.value = false;
+    initWorker(import.meta.env.VITE_API_URL, user_id.value)
   }
 }
 
@@ -517,7 +453,41 @@ const stopResize = () => {
 
 onMounted(async () => {
 
-  executeWorker();
+  setWorkerMessageHandler(async(e) => {
+    switch (e.data.type) {
+
+      case "stdout": // sortie classique
+        let result = e.data.data
+        if(errorComposeActive){ // Si une erreur du tyoe NameError a été détecté au stdout précédent, on l'affiche maintenant
+          afficheErreurCompose(result)
+        } else if(typeof result === "string" &&  result.includes("Traceback (most recent call last):")){ // Détecte les erreurs du type NameError
+          addLog("[ERROR]\n\n","error_titre");
+          errorComposeActive = true;
+        }else{ // Affiche en console les sorties basiques (print)
+          addLog(result)
+        }
+        break;
+
+      case "done": // Exécution terminée
+        addLog("\n[Done]\n\n","done_titre")
+        errorComposeActive = false;
+        isRunning.value = false;
+        break;
+
+      case "error": // Erreur avant le lancement de l'exécution
+        afficheErreurBasique(e.data.error)
+        
+        addLog("\n\n[Done]\n\n","done_titre") // Affichage exécution terminée
+        isRunning.value = false;
+        break;
+      
+      case "file_written": // L'utilisateur à modifier un fichier via son propre code python
+        await refreshRacine() // mets à jour l'affichage des fichiers dans le gestionnaire de fichier
+        await refreshOpenFile(e.data.idFile) // mets à jour le contenu du fichier modifié s'il est ouvert dans la bar des onglets des fichiers ouverts
+        break;
+    }
+
+  })
 
   if(editor){
     editor.dispose()
@@ -538,9 +508,7 @@ onMounted(async () => {
 
   await nextTick()
 
-   initEditorUtils({ 
-    editor 
-  });
+   initEditorUtils({ editor }); // Initialise l'éditeur
 
   await openDefaultFile() // on affiche le code dans l'éditeur (soit un fichier, soit le code par défaut)
 
@@ -550,9 +518,8 @@ onMounted(async () => {
   window.addEventListener('mousemove', onMouseMove); // Pour resizer l'éditeur et la console
   window.addEventListener('mouseup', stopResize); // Quand on arrête de resizer l'éditeur et la console
 
-  // enregistre le moment de la dernière modification
+  // Se lance quand on modifie le contenu de l'éditeur
   editor.onDidChangeModelContent(() => {
-    lastEditTime = Date.now() // dernière modification
     scheduleAutoSave() // chronomètre pour lancer la sauvegarde auto
   })
   
@@ -560,18 +527,20 @@ onMounted(async () => {
 
 // Vide la zone de code
 onBeforeUnmount(() => {
-  if (editor) editor.dispose();
+  setWorkerMessageHandler(null)
+
+  if (editor) editor.dispose()
   
-  clearTimeout(debounceTimer);
+  clearTimeout(debounceTimer)
 
   if(isRunning.value){
-    stopCodeQuitter();
+    stopCodeQuitter()
   }
 
   window.removeEventListener("keydown", keyboardShortcut)
   window.removeEventListener("dragend", handleDragEnd)
-  window.removeEventListener('mousemove', onMouseMove);
-  window.removeEventListener('mouseup', stopResize);
+  window.removeEventListener('mousemove', onMouseMove)
+  window.removeEventListener('mouseup', stopResize)
 });
 
 </script>
@@ -611,7 +580,6 @@ onBeforeUnmount(() => {
 .editor_container {
   display: flex;
   flex-direction: column;
-  /* flex: 7 1 0%; */
   min-width: 0;
 }
 
@@ -656,7 +624,6 @@ onBeforeUnmount(() => {
   flex-direction: column;
   display: flex;
   margin-right: 10px ;
-  /* flex: 3 0 0%; */
   min-width: 0;
 }
 
@@ -736,8 +703,7 @@ onBeforeUnmount(() => {
   align-items: center;
   flex-grow: 1;
   margin:0;
-  white-space: nowrap; 
-  /* flex-shrink: 0; */
+  white-space: nowrap;
   max-width: 100%;
   height: 30px;
   flex: 1 1 0;
