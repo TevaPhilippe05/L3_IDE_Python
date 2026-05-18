@@ -50,7 +50,7 @@
 
   <div class="btnContraintes">
     <button @click="autoriser" :disabled="selectedActifsConstraintes.length === 0">Autoriser</button>
-    <button @click="interdir" :disabled="selectedInactifsConstraintes.length === 0">Interdir</button>
+    <button @click="interdir" :disabled="selectedInactifsConstraintes.length === 0">Interdire</button>
   </div>
 
   <div class="colonne">
