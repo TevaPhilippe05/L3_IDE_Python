@@ -13,50 +13,10 @@
 
         <div class="contraintesColonnes">
           <div class="colonne">
-            <h3>Autorisé</h3>
-            <input v-model="recherche" placeholder="Chercher une contrainte" class="search" />
-                <div v-for="(sousCategories, categorie) in contrainteByCategorie(contraintesInactivesFiltres)" :key="categorie">              <div class="categorieHeader" @click="toggleCategorie('inactif', categorie)">
-                {{ categorie }}
-                <div class="categorieHeaderRight" @click.stop>
-                  <button @click="selectionnerCategorie('inactif', Object.values(sousCategories).flat())">
-                    {{ Object.values(sousCategories).flat().every(nom => selectedInactifsConstraintes.includes(nom)) ? '☑' : '□' }}
-                  </button>
-                </div>
-                <span>{{ categorieOuverte.inactif[categorie] !== false ? '▲' : '▼' }}</span>
-              </div>
-              <div v-if="categorieOuverte.inactif[categorie] !== false">
-                <div v-for="(noms, sousCat) in sousCategories" :key="sousCat">
-                  <div v-if="sousCat !== '_'" class="sousCategorieHeader" @click="toggleCategorie('inactif', sousCat)">
-                    {{ sousCat }}
-                    <div class="categorieHeaderRight" @click.stop>
-                      <button @click="selectionnerCategorie('inactif', noms)">
-                        {{ noms.every(nom => selectedInactifsConstraintes.includes(nom)) ? '☑' : '□' }}
-                      </button>
-                    </div>
-                    <span>{{ categorieOuverte.inactif[sousCat] !== false ? '▲' : '▼' }}</span>
-                  </div>
-                  <ul v-if="sousCat === '_' || categorieOuverte.inactif[sousCat] !== false">
-                    <li v-for="name in noms" :key="name"
-                      :class="{ selected: selectedInactifsConstraintes.includes(name) }"
-                      :title="copieContraintes[name]?.description"
-                      @click="InactiveContraintes(name)">
-                      {{ name }}
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
-
-        <div class="btnContraintes">
-          <button @click="autoriser" :disabled="selectedActifsConstraintes.length === 0">Autoriser</button>
-          <button @click="interdir" :disabled="selectedInactifsConstraintes.length === 0">Interdir</button>
-        </div>
-
-          <div class="colonne">
             <h3>Interdit</h3>
             <input v-model="rechercheInterdit" placeholder="Chercher une contrainte" class="search" />
-            <div v-for="(sousCategories, categorie) in contrainteByCategorie(contraintesActivesFiltrees)" :key="categorie">               <div class="categorieHeader" @click="toggleCategorie('actif', categorie)">
+            <div v-for="(sousCategories, categorie) in contrainteByCategorie(contraintesActivesFiltrees)" :key="categorie">               
+              <div class="categorieHeader" @click="toggleCategorie('actif', categorie)">
                 {{ categorie }}
                 <div class="categorieHeaderRight" @click.stop>
                   <button @click="selectionnerCategorie('actif', Object.values(sousCategories).flat())">
@@ -97,8 +57,8 @@
   <div class="colonne">
     <h3>Autorisé</h3>
     <input v-model="recherche" placeholder="Chercher une contrainte" class="search" />
-    <div v-for="(sousCategories, categorie) in contrainteByCategorie(contraintesInactives)" :key="categorie">
-      <div class="categorieHeader" @click="toggleCategorie('inactif', categorie)">
+    <div v-for="(sousCategories, categorie) in contrainteByCategorie(contraintesInactivesFiltres)" :key="categorie">
+        <div class="categorieHeader" @click="toggleCategorie('inactif', categorie)">
         {{ categorie }}
         <div class="categorieHeaderRight" @click.stop>
           <button @click="selectionnerCategorie('inactif', Object.values(sousCategories).flat())">
