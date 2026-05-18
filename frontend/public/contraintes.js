@@ -241,7 +241,7 @@ try:
 except SyntaxError as e:
     error = str(e)
     estOk = False
-except Exception:
+except Exception as e:
     error = str(e)
     estOk = False
 
