@@ -154,7 +154,7 @@ function contraintes(code, value_contraintes) {
     checks += contraintesSimple("Global", "Attention !!! :( Utilisation d'une variable globale à la ligne {node.lineno}.");
   }
 
-  if (value_contraintes.Condition === true) {  
+  if (value_contraintes.If_Condition === true) {  
     checks += contrainteIfBoolean();
   }
 
